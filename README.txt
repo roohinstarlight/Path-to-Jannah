@@ -1,5 +1,17 @@
+PATH TO JANNAH — STAGE 1, REVISION 2
+=================================
+Update your existing GitHub repository, not a new one.
+1. Extract this ZIP. Open the existing repository (Code tab).
+2. Add file > Upload files. Drag ALL extracted files and the assets folder into the upload area, not the ZIP or outer folder. Commit to the same main branch.
+3. Wait for the GitHub Pages deployment to finish. Open your existing site address; press Ctrl+F5 on Windows. On iPhone, close/reopen the home screen app once or twice while online. Do not clear website data: saved prayer checks, settings, timetable and audio are not migrated if storage is erased.
+4. Verify Settings > Privacy & offline shows Stage 1, Revision 2.
+5. Settings > Companion preview: select Turquoise, Yellow or Red, then tap the sample Asr circle. This preview does not modify prayer records, save timing or play audio.
+6. Settings > Prayer timetable or Location & travel: configure prayer times privately. Main Salah screen intentionally has no setup button.
+The header and Rooh artwork are embedded into the stylesheet/JavaScript; icon files are included separately for home screen installation. All previous settings/storage keys and CSP are unchanged. The app remains foreground-only for sound; no locked-screen Adhan is scheduled.
+
+--- ORIGINAL SETUP NOTES ---
 PATH TO JANNAH — Stage 1
-Version 1.0 · GitHub Pages / iPhone PWA
+Version 1.0 · GitHub Pages / iPhone PWA (original notes)
 
 DEPLOY
 1. Extract the ZIP. Keep index.html, core.js, app.js, style.css, manifest.webmanifest, sw.js and assets/ together.
@@ -13,7 +25,7 @@ DEPLOY
 SET UP
 Settings > Location & travel: Use current location for home (optional), or enter latitude/longitude and IANA timezone. Import your own mosque timetable separately in Settings > Prayer timetable. For December 2026 use the separately delivered CSV (review each row).
 Settings > Adhan & prayer reminders: import the privately saved MP3, tap Play to test, then Enable sound for this session. Re-enable after restarting as needed.
-Settings > Reminder timing: adjust thresholds; preview the companion. Preview checkboxes do not alter your prayer record.
+Settings > Reminder timing: adjust thresholds. Settings > Companion preview: test the companion. Preview checkboxes do not alter your prayer record.
 Settings > Personal Prayers & Messages: edit text.
 Settings > Islamic calendar: adjust by local moon sighting.
 Qiblah > Enable live compass: grant motion permission if asked. Fixed bearing is from true north. Check sensor accuracy with a known compass.
