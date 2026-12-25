@@ -1,14 +1,85 @@
-PATH TO JANNAH — STAGE 1, REVISION 2
-=================================
-Update your existing GitHub repository, not a new one.
-1. Extract this ZIP. Open the existing repository (Code tab).
-2. Add file > Upload files. Drag ALL extracted files and the assets folder into the upload area, not the ZIP or outer folder. Commit to the same main branch.
-3. Wait for the GitHub Pages deployment to finish. Open your existing site address; press Ctrl+F5 on Windows. On iPhone, close/reopen the home screen app once or twice while online. Do not clear website data: saved prayer checks, settings, timetable and audio are not migrated if storage is erased.
-4. Verify Settings > Privacy & offline shows Stage 1, Revision 2.
-5. Settings > Companion preview: select Turquoise, Yellow or Red, then tap the sample Asr circle. This preview does not modify prayer records, save timing or play audio.
-6. Settings > Prayer timetable or Location & travel: configure prayer times privately. Main Salah screen intentionally has no setup button.
-The header and Rooh artwork are embedded into the stylesheet/JavaScript; icon files are included separately for home screen installation. All previous settings/storage keys and CSP are unchanged. The app remains foreground-only for sound; no locked-screen Adhan is scheduled.
+PATH TO JANNAH — Stage 1, Revision 10 · Midnight Blue, Cormorant Garamond Italic prayer names
+Uses the approved Option 1 preview: Cormorant Garamond Regular Italic, locally bundled, for all six prayer labels including Sunrise and the Settings sample. Existing tile sizes, prayer times, layout, colors, logic, privacy and storage are unchanged.
+Extract the ZIP and replace the contents of the existing GitHub Pages deployment at the same path, including assets and .nojekyll; commit, let Pages deploy and reload the existing app online. Verify Settings > Privacy & offline lists Revision 10. Do not clear your site data.
 
+PATH TO JANNAH — Stage 1, Revision 8 · Midnight Blue Edition
+Alternate color edition of Revision 8: restored midnight-blue base, gold accents, unchanged burgundy floral Ramadan card and dusty-rose thought bubble. Same app ID, storage, location, privacy, offline data and functionality.
+To choose this version, extract the ZIP, upload all extracted contents and assets to the root of the existing GitHub Pages repository, commit and reopen the same URL after deployment. Confirm Settings > Privacy & offline says Revision 8 · Midnight Blue. Do not clear site data or uninstall. The plum Revision 8 ZIP remains a separate option.
+--- PRIOR REVISION 8 NOTES (historical) ---
+PATH TO JANNAH — Stage 1, Revision 8
+Decorative update only: Rooh's existing thought bubble has a soft dusty rose (#E5C6C7) fill instead of cream. Its shape, gold border, typography, character and all other Revision 7 design and functionality are unchanged.
+Extract the ZIP and upload all files and the assets folder to the same existing GitHub Pages repository. Commit, wait for deployment and reopen the same app online. Settings > Privacy & offline should say Revision 8. Do not clear existing site data or uninstall.
+--- PRIOR REVISION 7 NOTES (historical) ---
+PATH TO JANNAH — Stage 1, Revision 7
+Decorative Ramadan card update only: warm burgundy, champagne-gold border, illustrated raspberry/dusty rose flowers, olive leaves and hanging lanterns within the existing countdown card. Original Rooh and all other app design/logic/settings unchanged. Lantern and floral artwork is local and cached for offline use. The other Ramadan seasons retain their compact format and moon/star accents with the coordinated burgundy background.
+Update the existing GitHub Pages repository by extracting this ZIP and uploading all extracted files plus the assets folder (including ramadan-ornament.png) to the same repository and branch. Commit, wait for Pages deployment and reopen the same app. Confirm Settings > Privacy & offline shows Revision 7. Do not clear site data or uninstall.
+Actual browser tests passed: font loading, countdown stages, date changes, checkmark persistence and offline reloading. No external notification backend.
+--- REVISION 6 NOTES (historical) ---
+PATH TO JANNAH — Stage 1, Revision 6
+
+This update is decorative only. A champagne-gold crescent replaces one star in the compact Ramadan card; two small floral sprigs decorate the countdown before Ramadan. The rest of Revision 5 is unchanged.
+Update the existing GitHub Pages repository by extracting this ZIP and uploading all extracted files and the assets folder to the same branch/root. Commit changes, wait for Pages deployment, reopen the same app online and check Settings > Privacy & offline for Revision 6.
+Do not clear data or reinstall the app. Original storage keys, artwork, fonts, prayer logic, countdown seasons and privacy restrictions remain unchanged. No external notification backend.
+
+--- REVISION 5 NOTES (historical; use Revision 6 version check above) ---
+PATH TO JANNAH — Stage 1, Revision 5
+
+UPDATE EXISTING GITHUB PAGES APP
+1. Extract this ZIP. Open the existing Path to Jannah repository.
+2. Code > Add file > Upload files. Drag all extracted root files AND the assets folder into the upload area. Do not upload the ZIP itself.
+3. Commit to the existing deployment branch (normally main); wait for Pages to deploy.
+4. Open the exact same HTTPS URL. Ctrl+F5 on Windows or close and reopen the existing iPhone home-screen app online. Confirm Settings > Privacy & offline says Revision 5.
+5. Do NOT clear site data, uninstall the app or change its hostname/repo path. Existing local storage keys, audio database, manifest ID and app scope are retained.
+6. Check Salah, Ramadan countdown and Companion preview. Test your private Adhan again on the actual iPhone.
+
+WHAT IS NEW
+- Deep plum (#321C30), coordinated plum shades and champagne gold. Original Rooh and artwork files, fonts, prayer status colors and layout retained.
+- Parisienne headings; readable Lora Italic in the personal du'a, Ramadan messages and Rooh's thought bubble. All fonts stay local.
+- Ramadan card is visible from 90 calendar days before the saved/estimated first fasting day. It displays a countdown, the current fasting day, The Blessed Nights from day 21 (or sunset of day 20 when Maghrib is available), and Eid Mubarak on the day following the selected 29/30-day month. It hides starting the day after Eid.
+- After the saved Ramadan season, the app estimates the next Ramadan locally using the device's Umm al-Qura Islamic calendar (civil calendar fallback). It automatically hides until 90 days remain. In Settings > Ramadan countdown, adjust the upcoming first fasting day and length to match your mosque; a saved date overrides the estimate for that season.
+- Existing approved Ramadan 2027 default (February 8) retained. Future estimates are not confirmed moon-sighting dates.
+- Existing local data and privacy protections remain. No new network connections, no external notification service, no personal photo or private audio bundled.
+- Tests: actual Chromium mobile viewport, fonts, all seasonal transitions and 90-day boundaries, settings date adjustment, checkmark persistence, offline reload, plus core/VM tests for prayer timings, warnings, storage, audio state and security policy. Real iPhone audio playback, Compass motion permissions and Home Screen behavior remain device checks.
+
+--- PRIOR REVISION 4 NOTES (historical) ---
+PATH TO JANNAH — Stage 1, Revision 4
+
+UPDATE EXISTING GITHUB PAGES APP
+1. Extract this ZIP, then open your existing Path to Jannah repository.
+2. Code > Add file > Upload files. Drag all extracted root files AND the assets folder into the upload area. Do not upload the ZIP itself.
+3. Confirm assets/ includes Parisienne-Regular.ttf, Sacramento-Regular.ttf, and both OFL license files, alongside the existing artwork and font files.
+4. Commit to the existing deployment branch (normally main) and wait for Pages to deploy.
+5. Open the same published HTTPS URL. Ctrl+F5 on Windows, or close and reopen the existing home-screen app on iPhone while online. Confirm Settings > Privacy & offline says Revision 4.
+6. Do NOT clear website data, uninstall the PWA, change its hostname or repo path. All previous local keys and IndexedDB audio storage are preserved.
+
+WHAT IS NEW
+- Parisienne headings and Sacramento personal messages, locally bundled from Google Fonts under the included SIL Open Font License. Prayer names and times remain Lora for readability; no external font requests.
+- Settings > Ramadan countdown: choose the first fasting day, 29/30-day month, personal message and visibility. Click Save Ramadan settings. The countdown shows calendar days until the first fast, then the Ramadan day, Eid greeting and a prompt to set the following year's date.
+- Default first fast: February 8, 2027 (FCNA announcement: https://fiqhcouncil.org/ramadan-2027-announcement/). Follow your own mosque's guidance; the date and month duration can differ.
+- Original Rooh, cream bubble, art, navigation, prayer timing, personal settings and storage unchanged; subtle header blend refinement.
+- No external notification backend. Background alerts and native widgets are not included; playback remains subject to foreground browser restrictions.
+- Browser test: loaded both new fonts, displayed sample Asr yellow reminder, saved completion and settings across reloads, hid Ramadan card, and loaded cached app offline. Core/date and mocked audio tests also passed. Real iPhone playback and motion permissions still require device testing.
+
+FONT SOURCES
+https://github.com/google/fonts/tree/main/ofl/parisienne
+https://github.com/google/fonts/tree/main/ofl/sacramento
+
+--- PRIOR REVISION 3 NOTES (historical, followed by original setup) ---
+PATH TO JANNAH — Stage 1, Revision 3
+
+UPDATE EXISTING GITHUB PAGES APP (do not create a new repo)
+1. Extract this ZIP. Open your existing Path to Jannah repository on GitHub.
+2. In Code > Add file > Upload files, drag the extracted root files AND the assets folder into the upload area. Do not upload the ZIP. Make sure the new five .ttf fonts and the two OFL licenses are in assets/.
+3. Commit changes to your existing deployment branch (normally main). Wait for Pages deployment to finish.
+4. Open the same published HTTPS URL, refresh (Ctrl+F5 on Windows), and confirm Settings > Privacy & offline says Revision 3. On iPhone close and reopen the app; if needed, reopen its published URL online and refresh.
+5. Keep the same hostname, repo path and installed home screen app. Do NOT clear website data, delete the installed app, or change the repository name; existing private data remains in the original storage.
+6. Settings > Adhan & prayer reminders: your previous saved MP3 should be restored. If not, import the original Version 4 file locally again. Tap Play; check the playback status and native player progress. Stop resets to the start. Enable sound for this session before relying on foreground prayer-start alerts.
+7. Settings > Companion preview: try Yellow, Red, Turquoise and the completion checkbox. Preview never changes actual records.
+8. To calculate times without a timetable, use Settings > Location & travel > Use current location for home. Calculations are local and can differ from a mosque's timetable.
+
+Revision 3 changes: Cormorant Garamond headings, Lora prayer names/times, included OFL font licenses, feathered artwork edges, original Rooh image with silhouette clipping, updated thought bubble spacing. The audio player uses a persistent native audio element, local MIME normalization, immediate user-gesture playback, visible error/status reporting and the original private IndexedDB store. No audio is bundled or sent to a server. Existing CSP and data keys are retained. Cache version updated for offline fonts.
+Tests: source syntax, mocked audio state/controls and errors, stored settings/checkmarks, countdown/preview logic and solar calculations. Actual device playback, visual rendering, compass permissions and offline behavior should be checked on the iPhone/Edge; no locked-screen scheduling.
+ 
 --- ORIGINAL SETUP NOTES ---
 PATH TO JANNAH — Stage 1
 Version 1.0 · GitHub Pages / iPhone PWA (original notes)

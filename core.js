@@ -28,5 +28,44 @@ function bearing(lat,lon){const p=rad(lat),k=rad(21.422487),dl=rad(39.826206-lon
 function activeWindow(now,key,tz,get,ishaEnd){for(const d of [shift(key,-1),key]){const row=get(d);if(!row)continue;const next=get(shift(d,1));for(const n of prayerNames){const start=at(d,row[n],tz);let end;const idx=names.indexOf(n);if(n!=='Isha')end=at(d,row[names[idx+1]],tz);else if(next){const fajr=at(shift(d,1),next.Fajr,tz);end=ishaEnd==='midnight'?(at(d,row.Maghrib,tz)+fajr)/2:fajr;}if(end&&now>=start&&now<end)return {name:n,key:d,start,end,remaining:end-now,ratio:(end-now)/(end-start)};}}return null;}
 function stateColor(ms,yellow,red){return ms<=red*60000?'red':ms<=yellow*60000?'yellow':'turquoise'}
 function duration(ms){let s=Math.max(0,Math.ceil(ms/1000));return pad(Math.floor(s/3600))+':'+pad(Math.floor(s/60)%60)+':'+pad(s%60)}
-const api={names,prayerNames,parts,dateKey,shift,at,tzValid,solar,parseCSV,parseTime,validRow,bearing,activeWindow,stateColor,duration,clock24,pad,norm};if(typeof module!=='undefined')module.exports=api;else root.PTJ=api;
+// Ramadan countdown compares calendar dates (not elapsed 24-hour periods).
+function validDateKey(key){if(typeof key!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(key))return false;const d=new Date(key+'T12:00:00Z');return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===key;}
+function ramadanState(today,start,days=29){
+ if(!validDateKey(today)||!validDateKey(start)||![29,30].includes(Number(days)))return null;
+ const delta=Math.round((Date.parse(today+'T12:00:00Z')-Date.parse(start+'T12:00:00Z'))/86400000);
+ if(delta<0)return {phase:'waiting',remaining:-delta};
+ if(delta<Number(days))return {phase:'ramadan',day:delta+1};
+ if(delta===Number(days))return {phase:'eid'};
+ return {phase:'past'};
+}
+// A saved season stays authoritative through Eid. Future seasons are estimated locally.
+const seasonCache=new Map();
+function estimatedRamadan(today,notBefore){
+ let fmt;
+ try{fmt=new Intl.DateTimeFormat('en-US-u-ca-islamic-umalqura',{month:'numeric',day:'numeric',timeZone:'UTC'});if(fmt.resolvedOptions().calendar!=='islamic-umalqura')throw Error('Unsupported');}
+ catch{fmt=new Intl.DateTimeFormat('en-US-u-ca-islamic-civil',{month:'numeric',day:'numeric',timeZone:'UTC'});}
+ const md=key=>{const x=Object.fromEntries(fmt.formatToParts(new Date(key+'T12:00:00Z')).filter(p=>p.type==='month'||p.type==='day').map(p=>[p.type,Number(p.value)]));return x};
+ const from=shift(today,-30)>notBefore?shift(today,-30):notBefore;
+ for(let i=0;i<=390;i++){
+  const start=shift(from,i),v=md(start);
+  if(v.month!==9||v.day!==1)continue;
+  const days=md(shift(start,29)).month===9?30:29;
+  if(shift(start,days)<today)continue;
+  return {start,days};
+ }
+ return null;
+}
+function ramadanSeason(today,start,days=29){
+ const original=ramadanState(today,start,days);if(!original)return null;
+ const id=[today,start,days].join('|');if(seasonCache.has(id))return seasonCache.get(id);
+ let season={start,days:Number(days),estimated:false},r=original;
+ if(original.phase==='past'){
+  const next=estimatedRamadan(today,shift(start,Number(days)+1));
+  if(!next)return null;
+  season={...next,estimated:true};r=ramadanState(today,season.start,season.days);
+ }
+ const result={...season,...r,visible:r.phase!=='past'&&(r.phase!=='waiting'||r.remaining<=90)};
+ if(seasonCache.size>31)seasonCache.clear();seasonCache.set(id,result);return result;
+}
+const api={validDateKey,ramadanState,ramadanSeason,names,prayerNames,parts,dateKey,shift,at,tzValid,solar,parseCSV,parseTime,validRow,bearing,activeWindow,stateColor,duration,clock24,pad,norm};if(typeof module!=='undefined')module.exports=api;else root.PTJ=api;
 })(typeof window!=='undefined'?window:globalThis);

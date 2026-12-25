@@ -1,5 +1,5 @@
-const CACHE='ptj-shell-v2';
-const REQUIRED=['./','./index.html','./style.css?v=2','./core.js?v=2','./app.js?v=2','./manifest.webmanifest'];
+const CACHE='ptj-shell-v10-midnight';
+const REQUIRED=['./','./index.html','./style.css?v=10-midnight','./core.js?v=10-midnight','./app.js?v=10-midnight','./manifest.webmanifest','./assets/cormorant-bold-italic.ttf','./assets/cormorant-regular-italic.ttf','./assets/cormorant-bold.ttf','./assets/lora-regular.ttf','./assets/lora-italic.ttf','./assets/lora-bold.ttf','./assets/Parisienne-Regular.ttf','./assets/Sacramento-Regular.ttf','./assets/ramadan-ornament.png'];
 const OPTIONAL=['./assets/icon-192.png','./assets/icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil((async()=>{const c=await caches.open(CACHE);await c.addAll(REQUIRED.map(u=>new Request(u,{cache:'reload'})));await Promise.allSettled(OPTIONAL.map(u=>c.add(new Request(u,{cache:'reload'}))));await self.skipWaiting()})()));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('ptj-shell-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
