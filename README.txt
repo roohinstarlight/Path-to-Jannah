@@ -1,3 +1,28 @@
+PATH TO JANNAH — Stage 1 Revision 11.1 (Midnight P2J)
+Update of the approved Revision 11 P2J build. No public deployment performed.
+
+GitHub Pages update (when approved):
+1. Extract this ZIP into a fresh folder.
+2. Open the existing repository, then Add file > Upload files.
+3. Drag all extracted files and the assets folder, retaining the folder structure.
+   Include .nojekyll if present, and keep the existing repository and Pages URL.
+4. Commit the changes. Wait for the Pages deployment to finish.
+5. Open the existing installed app while online; close and reopen it once the
+   deployment is complete. Check Settings > Privacy & offline for Revision 11.1.
+   If the old revision still appears, allow time for the service worker update
+   and reopen the app online. Do not delete the app or clear website data:
+   timetable, checkmarks, settings and imported Adhan are stored locally.
+6. The versioned 180px Apple touch icon and 192/512px manifest icons are the
+   existing P2J Golden Path artwork. iOS may keep an already installed icon
+   cached; changing icon URLs cannot guarantee an in-place icon refresh.
+
+The Salah layout adapts to available height, including the active countdown
+and original Rooh. Very small screens or longer personalized messages may
+require scrolling. No change to Qiblah, prayer logic, audio, storage, or privacy.
+No private recordings, actual personal timetable or personal data are bundled.
+Notification limitations remain unchanged; no external backend is added.
+
+--- Previous revision reference notes (superseded layout/icon details) ---
 REVISION 11 — TEMPORARY P2J GOLDEN PATH ICON
 Approved compact layout unchanged. Upload all extracted files and the assets folder to the same GitHub Pages path. The existing installed icon may be cached by iOS; do not remove the installed app or clear its site data without backing up.
 

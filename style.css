@@ -159,3 +159,42 @@ nav button:not(.selected) .nav-icon{color:#d4d0c4}
  .prayers .countdown{margin-left:31px}
 }
 @media(max-width:520px){.hero .arch>path:last-of-type{transform:translateY(-5px)}}
+
+/* Revision 11.1 — distribute only available viewport height. The navigation
+   occupies its actual height once, including the iOS home-indicator inset.
+   Compact active/long-message views may scroll; no content is clipped. */
+@media (max-width:520px){
+ .shell{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;padding:var(--safe-top) 0 0}
+ main{flex:1 0 auto;min-width:0}
+ nav{position:sticky;bottom:0;left:auto;transform:none;width:100%;margin-top:auto;flex:none;border-bottom:0;background:#0c1c2f;padding:3px 9px calc(3px + var(--safe-bottom))}
+ main:has(> .prayers){display:flex;flex-direction:column;padding-bottom:8px}
+ main:has(> .prayers)>.hero{flex:0.12 0 auto;display:flex;flex-direction:column;justify-content:center}
+ main:has(> .prayers)>.hero:before,main:has(> .prayers)>.hero:after{height:calc(100% - 10px)}
+ main:has(> .prayers)>.hero .arch{height:84%}
+ main:has(> .prayers)>.ramadan-card{flex:0.10 0 auto;display:flex;flex-direction:column;justify-content:center}
+ main:has(> .prayers)>.prayers{flex:0.78 0 auto;display:flex;flex-direction:column;gap:5px}
+ main:has(> .prayers) .prayer{flex:1 0 auto;display:flex;flex-direction:column;justify-content:center}
+ /* Expand gaps a little on roomier normal screens, leaving growth to the
+    tiles and artwork. When Rooh appears, use the original compact spacing. */
+ @media (min-height:780px){
+  main:has(> .prayers):not(:has(.companion))>.prayers{gap:7px}
+  main:has(> .prayers):not(:has(.companion))>.hero,
+  main:has(> .prayers):not(:has(.companion))>.ramadan-card{margin-bottom:9px}
+ }
+}
+@media (max-width:520px){
+ nav{padding-top:2px;padding-bottom:calc(2px + var(--safe-bottom))}
+ nav button{line-height:14px;gap:1px;padding-block:2px}
+ nav .nav-icon{width:22px;height:22px;margin:0 auto}
+ /* Reserve space for the alert on shorter iPhones. */
+ main:has(> .prayers):has(.companion){padding-bottom:4px}
+}
+@media(max-width:520px){
+ main:has(> .prayers)>.hero .ornament{width:100%}
+}
+@media(max-width:520px) and (min-height:780px){
+ main:has(> .prayers):not(:has(.companion))>.hero{padding-top:14px}
+ main:has(> .prayers):not(:has(.companion))>.ramadan-card{padding-block:8px 9px}
+ main:has(> .prayers):not(:has(.companion))>.prayers{gap:10px}
+ main:has(> .prayers):not(:has(.companion)) .prayer{min-height:49.35px}
+}
