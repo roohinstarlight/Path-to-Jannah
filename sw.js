@@ -1,6 +1,6 @@
-const CACHE='ptj-shell-v10-midnight';
-const REQUIRED=['./','./index.html','./style.css?v=10-midnight','./core.js?v=10-midnight','./app.js?v=10-midnight','./manifest.webmanifest','./assets/cormorant-bold-italic.ttf','./assets/cormorant-regular-italic.ttf','./assets/cormorant-bold.ttf','./assets/lora-regular.ttf','./assets/lora-italic.ttf','./assets/lora-bold.ttf','./assets/Parisienne-Regular.ttf','./assets/Sacramento-Regular.ttf','./assets/ramadan-ornament.png'];
-const OPTIONAL=['./assets/icon-192.png','./assets/icon-512.png'];
+const CACHE='ptj-shell-v11-p2j';
+const REQUIRED=['./','./index.html','./style.css?v=11-p2j','./core.js?v=11-p2j','./app.js?v=11-p2j','./manifest.webmanifest','./assets/cormorant-bold-italic.ttf','./assets/cormorant-regular-italic.ttf','./assets/cormorant-bold.ttf','./assets/lora-regular.ttf','./assets/lora-italic.ttf','./assets/lora-bold.ttf','./assets/Parisienne-Regular.ttf','./assets/Sacramento-Regular.ttf','./assets/ramadan-ornament.png'];
+const OPTIONAL=['./assets/p2j-192.png','./assets/p2j-512.png'];
 self.addEventListener('install',e=>e.waitUntil((async()=>{const c=await caches.open(CACHE);await c.addAll(REQUIRED.map(u=>new Request(u,{cache:'reload'})));await Promise.allSettled(OPTIONAL.map(u=>c.add(new Request(u,{cache:'reload'}))));await self.skipWaiting()})()));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('ptj-shell-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==self.location.origin||!e.request.url.startsWith(self.registration.scope))return;if(e.request.mode==='navigate'){e.respondWith(fetch(e.request).catch(()=>caches.open(CACHE).then(c=>c.match('./index.html'))));return}e.respondWith(caches.open(CACHE).then(c=>c.match(e.request)).then(r=>r||fetch(e.request)))});

@@ -1,3 +1,10 @@
+REVISION 11 — TEMPORARY P2J GOLDEN PATH ICON
+Approved compact layout unchanged. Upload all extracted files and the assets folder to the same GitHub Pages path. The existing installed icon may be cached by iOS; do not remove the installed app or clear its site data without backing up.
+
+PATH TO JANNAH — Stage 1, Revision 11 · Compact mobile layout
+Preserves Revision 10 design, artwork, icon, data and features. Compact Salah header, Ramadan card, prayer rows, Rooh reminder and navigation. Mobile check buttons retain a 44px target. Larger messages and small screens scroll naturally.
+Extract and upload ALL files and the assets folder at the same existing GitHub Pages root only after approval. Commit and reopen online; Settings > Privacy & offline should show Revision 11. Do not clear site data.
+
 PATH TO JANNAH — Stage 1, Revision 10 · Midnight Blue, Cormorant Garamond Italic prayer names
 Uses the approved Option 1 preview: Cormorant Garamond Regular Italic, locally bundled, for all six prayer labels including Sunrise and the Settings sample. Existing tile sizes, prayer times, layout, colors, logic, privacy and storage are unchanged.
 Extract the ZIP and replace the contents of the existing GitHub Pages deployment at the same path, including assets and .nojekyll; commit, let Pages deploy and reload the existing app online. Verify Settings > Privacy & offline lists Revision 10. Do not clear your site data.
