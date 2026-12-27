@@ -246,3 +246,16 @@ nav button:not(.selected) .nav-icon{color:#d4d0c4}
  .q-status{margin-top:4px}
  main:has(.q-compass)>.page-title{margin-block:12px}
 }
+
+/* Revision 12.1: Qiblah only — keep content inside the iPhone safe area,
+   even when the accuracy/help panel scrolls. Salah layout is unchanged. */
+.q-heading{text-align:center;font-size:13px;color:var(--cream);font-variant-numeric:tabular-nums;margin:4px 0 6px}
+.q-guidance{margin:8px 0 4px}
+@media(max-width:520px){
+ .shell.qiblah-shell{height:100vh;height:100dvh;min-height:0;overflow:hidden;padding-top:max(var(--safe-top),env(safe-area-inset-top,0px),12px);padding-bottom:0}
+ .qiblah-shell main{flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;padding-bottom:12px}
+ .qiblah-shell nav{position:relative;bottom:auto;flex:none;margin-top:0}
+ .qiblah-shell .page-title{margin:8px 0 10px}
+ .qiblah-shell .q-compass{width:min(100%,clamp(205px,29dvh,265px))}
+ .qiblah-shell .q-detail{margin-bottom:9px}
+}

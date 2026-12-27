@@ -1,3 +1,25 @@
+PATH TO JANNAH — Stage 1 Revision 12.1 (Midnight P2J)
+Qiblah-only fix; no deployment performed.
+- iPhone WebKit heading is preferred over relative orientation, invalid readings
+  are rejected, missing screen-orientation metadata no longer blocks guidance.
+- Screen-up tilt up to about 65 degrees is accepted; steep tilt still shows
+  live turning guidance but pauses alignment. Current heading is displayed.
+- Circular shortest-path smoothing and 300 ms steady alignment. Turquoise
+  Facing Qiblah requires a usable true-north/corrected heading within 5 degrees
+  of the calculated bearing. A separately labeled turquoise magnetic estimate
+  is not confirmed true-north alignment; use local declination or fixed bearing.
+- Optional vibration on confirmed alignment only on browsers exposing vibration.
+- Qiblah scrolls inside safe-area padding; Salah and other views unchanged.
+- Existing prayer times, local settings, private recording, artwork, fonts,
+  manifest and icon stay unchanged. No external backend. No locked-screen push.
+- Upload the five changed files (app.js, index.html, style.css, sw.js, README.txt)
+  to the ROOT of roohinstarlight/Path-to-Jannah (main), not Lean-and-Strong.
+  Wait for a NEW successful deployment; Settings > Privacy & offline must say
+  Revision 12.1. Do not delete the app or clear browser/site data.
+- Physical iPhone motion, true-north reference and vibration need device testing.
+  Safari headings may be magnetic; check against a calibrated true-north compass.
+
+--- Previous release notes ---
 PATH TO JANNAH — Stage 1 Revision 12 (Midnight P2J)
 Not deployed. This is the full update for the existing GitHub Pages repository.
 
