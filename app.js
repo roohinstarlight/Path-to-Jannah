@@ -128,7 +128,7 @@ settingPanel('Prayer timetable','<p>Set up prayer times here using your mosque t
 settingPanel('Location & travel',toggle('travel','Travel mode (use calculated times)')+'<p>Home: uses your imported timetable where available, otherwise calculated times. Travel ignores imported schedules. Coordinates are only stored locally.</p>'+field('label','Home location name','text')+field('lat','Home latitude','number',cfg.lat,'step="any" min="-90" max="90"')+field('lon','Home longitude','number',cfg.lon,'step="any" min="-180" max="180"')+field('timezone','Home time zone (IANA)','text')+'<button id="geo-home">Use current location for home</button>'+field('travelLat','Travel latitude','number',cfg.travelLat,'step="any" min="-90" max="90"')+field('travelLon','Travel longitude','number',cfg.travelLon,'step="any" min="-180" max="180"')+'<button id="geo-travel">Use current travel location</button>'+select('asr','Asr calculation',[['2','Hanafi'],['1','Standard']])+field('fajr','Fajr angle (degrees)','number',cfg.fajr,'min="10" max="25" step=".5"')+field('isha','Isha angle (degrees)','number',cfg.isha,'min="10" max="25" step=".5"')+'<button id="save-location" class="primary full">Save location & calculation</button><p>Calculated times are estimates; high-latitude times may be unavailable. Your mosque schedule takes precedence at home.</p>',!loc()&&!Object.keys(schedules).length)+
 settingPanel('Ramadan countdown',toggle('showRamadan','Show on Salah screen')+field('ramadanStart','First fasting day','date',currentRamadan()?.start||(C.validDateKey(cfg.ramadanStart)?cfg.ramadanStart:defaults.ramadanStart))+'<label for="ramadanDays">Length of Ramadan</label><select id="ramadanDays">'+options([[29,'29 days'],[30,'30 days']],currentRamadan()?.days||cfg.ramadanDays)+'</select>'+textArea('ramadanMessage','Countdown message')+'<p>Default: February 8, 2027, as announced by the Fiqh Council of North America. Adjust the first fasting day and month length according to your mosque. The card returns 90 days before Ramadan, changes through the month and Eid, then hides. Future dates are estimated using the device’s Islamic calendar until you save a date.</p><button id="save-ramadan" class="primary full">Save Ramadan settings</button><div id="ramadan-preview" class="ramadan-preview"></div>')+
 settingPanel('Islamic calendar',toggle('showHijri','Display Hijri date')+select('hijri','Hijri date adjustment',[[-2,'−2 days'],[-1,'−1 day'],[0,'Automatic'],[1,'+1 day'],[2,'+2 days']])+'<p>Uses the device’s Islamic calendar with sunset rollover when a schedule is available. Adjust for your local moon sighting.</p>')+
-settingPanel('Privacy & offline','<p>Path to Jannah · Stage 1, Revision 12.2 · Midnight Blue</p><p>No login, server, ads, trackers or remote storage. Your location, prayer checkmarks, timetable, messages and audio stay on this device. GitHub hosts the public app code and artwork only. The browser controls storage and permissions; clearing website data can delete your settings. Use iPhone’s passcode and keep Safari updated.</p><p id="offline-status">Checking offline cache…</p><button id="reset" class="subtle full">Delete all local app data</button>')+'</div>';
+settingPanel('Privacy & offline','<p>Path to Jannah · Stage 1, Revision 12.3 · Midnight Blue</p><p>No login, server, ads, trackers or remote storage. Your location, prayer checkmarks, timetable, messages and audio stay on this device. GitHub hosts the public app code and artwork only. The browser controls storage and permissions; clearing website data can delete your settings. Use iPhone’s passcode and keep Safari updated.</p><p id="offline-status">Checking offline cache…</p><button id="reset" class="subtle full">Delete all local app data</button>')+'</div>';
 $('#audio-mount').appendChild(audio);bindSettings();refreshAudioUI();
 }
 function renderCompanionPreview(){
@@ -196,25 +196,69 @@ const keys=Object.keys(draft).sort();$('#draft').innerHTML='<p>Review every row 
 $('#save-schedule').onclick=()=>{const out={};for(const input of main.querySelectorAll('[data-day]')){out[input.dataset.day]??={};out[input.dataset.day][input.dataset.time]=input.value?C.parseTime(input.value):null}for(const [k,row] of Object.entries(out)){if(C.names.every(n=>row[n]===null)){delete out[k];continue}if(!C.validRow(row)){toast('Check the start times on '+k);return}}if(!Object.keys(out).length){toast('Enter at least one complete date');return}Object.assign(schedules,out);save('schedule',schedules);draft=null;renderSettings();toast(Object.keys(out).length+' timetable dates saved')};
 }
 function geolocate(cb){if(!navigator.geolocation){toast('Location unavailable. Enter coordinates manually.');return}navigator.geolocation.getCurrentPosition(p=>cb(p.coords),e=>toast('Location not available: '+e.message),{enableHighAccuracy:false,timeout:15000,maximumAge:300000})}
-let compassListening=false,compassGeneration=0,compassTimer,compassState='Off',rawHeading=null,headingAccuracy=null,headingMagnetic=false,headingTilt=false,lastCompassAt=0,locationStatus='',lastWebKitAt=0,nearSince=null,nearTimer,wasAligned=false;
+let compassListening=false,compassGeneration=0,compassTimer,compassState='Off',rawHeading=null,headingAccuracy=null,headingMagnetic=false,headingTilt=false,lastCompassAt=0,locationStatus='',locationDetail='',locationPhase='',locationGeneration=0,locationTimer,lastWebKitAt=0,nearSince=null,nearTimer,wasAligned=false;
 const signedAngle=n=>((n%360+540)%360)-180;
 const compassDirs=['N','NE','E','SE','S','SW','W','NW'];
 function stopCompass(state='Off'){
  compassGeneration++;compassListening=false;clearTimeout(compassTimer);clearTimeout(nearTimer);window.removeEventListener('deviceorientation',onOrientation);window.removeEventListener('deviceorientationabsolute',onOrientation);
  heading=null;rawHeading=null;headingAccuracy=null;headingMagnetic=false;headingTilt=false;lastWebKitAt=0;nearSince=null;wasAligned=false;compassState=state;
 }
+// Local-only geolocation. Keep an explicit request, outcome and timestamp.
+function qLocationKey(){return cfg.travel?'travelLocationFix':'homeLocationFix'}
+function qLocationFix(){const f=cfg[qLocationKey()],l=loc();return f&&l&&f.lat===l.lat&&f.lon===l.lon&&Number.isFinite(f.at)?f:null}
+function qLocationTime(f){return new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}).format(new Date(f.at))}
+function qLocationDefault(){return loc()?(cfg.travel?'Travel location saved':'Home location saved'):'Not set'}
+function refreshQLocation(){
+ if(tab!=='qiblah'||!$('#qiblah-location'))return;
+ const f=qLocationFix(),status=$('#q-location-status'),button=$('#qiblah-location'),feedback=$('#q-location-feedback');
+ status.textContent=locationStatus||qLocationDefault();
+ status.classList.toggle('q-ready',locationPhase==='success');
+ button.disabled=locationPhase==='pending';button.textContent=locationPhase==='pending'?'Locating…':'Use current location';button.setAttribute('aria-busy',String(locationPhase==='pending'));
+ feedback.textContent=locationDetail||(f?'Last updated '+qLocationTime(f)+(Number.isFinite(f.accuracy)?' · GPS accuracy ±'+Math.round(f.accuracy)+' m':''):'');
+ feedback.hidden=!feedback.textContent;feedback.classList.toggle('q-location-error',locationPhase==='error');
+}
+function clearQLocationRequest(){
+ locationGeneration++;clearTimeout(locationTimer);locationPhase='';locationStatus='';locationDetail='';
+}
+function requestQLocation(){
+ if(locationPhase==='pending')return;
+ const request=++locationGeneration,travel=!!cfg.travel;
+ const valid=()=>request===locationGeneration&&tab==='qiblah'&&!!cfg.travel===travel&&locationPhase==='pending';
+ const fail=(status,detail)=>{if(!valid())return;clearTimeout(locationTimer);locationPhase='error';locationStatus=status;locationDetail=detail+(loc()?' Saved location and bearing kept.':' Enter coordinates in Settings.');refreshQLocation()};
+ locationPhase='pending';locationStatus='Locating…';locationDetail='Waiting for your phone to provide a fresh location.';refreshQLocation();
+ if(!window.isSecureContext){fail('Secure connection required','Open the installed app or HTTPS site.');return}
+ if(!navigator.geolocation){fail('Location unavailable','Location is not supported on this device.');return}
+ // Some browsers leave device permission prompts pending beyond the API timeout.
+ locationTimer=setTimeout(()=>fail('Location request timed out','Check Location Services and try again.'),18000);
+ try{
+ navigator.geolocation.getCurrentPosition(p=>{
+  if(!valid())return;
+  const {latitude:lat,longitude:lon,accuracy}=p.coords||{};
+  if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180){fail('Location unavailable','No usable coordinates were returned.');return}
+  clearTimeout(locationTimer);
+  const prev=loc(),fix={lat,lon,at:Date.now(),accuracy:Number.isFinite(accuracy)?accuracy:null};
+  if(travel){cfg.travelLat=lat;cfg.travelLon=lon}else{cfg.lat=lat;cfg.lon=lon;cfg.timezone=deviceTZ()}
+  cfg[qLocationKey()]=fix;const saved=save('settings',cfg);
+  locationPhase=saved?'success':'error';locationStatus=saved?(travel?'Travel location updated':'Home location updated'):'Location updated for this session';
+  locationDetail='Updated '+qLocationTime(fix)+(Number.isFinite(fix.accuracy)?' · GPS accuracy ±'+Math.round(fix.accuracy)+' m':'')+' · Qiblah recalculated.'+(saved?'':' Could not save location to this device.');
+  if(!prev||prev.lat!==lat||prev.lon!==lon){nearSince=null;clearTimeout(nearTimer);wasAligned=false}
+  refreshQLocation();updateCompass();
+ },e=>{const code=e?.code;
+  if(code===1)fail('Location access denied','Enable Location Services and allow location access for this app, then try again.');
+  else if(code===3)fail('Location request timed out','Move to an area with a clearer signal and try again.');
+  else fail('Location unavailable','Check that Location Services is on and try again.');
+ },{enableHighAccuracy:false,timeout:15000,maximumAge:0});
+ }catch{fail('Location unavailable','Check your location permissions and try again.')}
+}
 function renderQiblah(){
  const l=loc(),b=l?C.bearing(l.lat,l.lon):null;
  let ticks='';for(let a=0;a<360;a+=5)ticks+='<line x1="160" y1="22" x2="160" y2="'+(a%30===0?36:28)+'" transform="rotate('+a+' 160 160)" stroke="#e1c28b" stroke-opacity="'+(a%30===0?1:.45)+'"/>';
  for(let i=0;i<4;i++){const a=i*Math.PI/2;ticks+='<text x="'+(160+106*Math.sin(a))+'" y="'+(165-106*Math.cos(a))+'" fill="#e1c28b" text-anchor="middle" font-size="16">'+compassDirs[i*2]+'</text>'}
- main.innerHTML='<h1 class="page-title">Qiblah</h1><div class="q-status"><div><span>Location</span><strong id="q-location-status">'+esc(locationStatus||(l?(cfg.travel?'Travel location saved':'Home location saved'):'Not set'))+'</strong></div><div><span>Compass</span><strong id="q-sensor-status">Off</strong></div></div><svg class="compass q-compass" viewBox="0 0 320 320" role="img" aria-label="Qiblah compass"><defs><radialGradient id="face"><stop stop-color="#23354a"/><stop offset="1" stop-color="#10192c"/></radialGradient></defs><circle cx="160" cy="160" r="150" fill="url(#face)" stroke="#e1c28b" stroke-width="2"/><circle cx="160" cy="160" r="140" fill="none" stroke="#8f7951"/><g id="dial">'+ticks+'</g><path id="q-marker" d="M151 5H169L160 17Z" fill="#e1c28b"/><circle cx="160" cy="160" r="82" fill="none" stroke="#8f7951" stroke-dasharray="2 6"/><g id="arrow"><path id="q-needle" d="M160 50L182 167L160 151L138 167Z" fill="#e1c28b"/><path d="M160 151L160 50L138 167Z" fill="white" opacity=".13"/></g><circle cx="160" cy="160" r="22" fill="#10192c" stroke="#e1c28b"/><path d="M146 151L160 143L174 151L160 159Z M146 151L160 159V175L146 167Z M160 159L174 151V167L160 175Z" fill="#080e17" stroke="#e1c28b"/><path d="M146 156L160 164L174 156" fill="none" stroke="#e1c28b" stroke-width="2"/></svg><div class="q-bearing">'+(b===null?'—':b.toFixed(1)+'° '+compassDirs[Math.round(b/45)%8])+' <span>Qiblah · from true north</span></div><div class="q-heading" id="q-heading">Current heading: —</div><div class="q-guidance" id="compass-status" role="status" aria-live="polite"></div><p class="center muted q-detail" id="q-detail"></p><div class="q-modes"><button id="enable-compass">Enable live compass</button><button id="fixed-compass">Fixed bearing</button></div><button class="full subtle" id="qiblah-location">Use current location</button><details class="panel q-help"><summary>Compass accuracy & help</summary><p>Point the top of your phone toward the arrow, screen facing up. A slight tilt is fine. Move away from magnets and metal.</p><p>iPhone may report magnetic north. For true-north confirmation, enter your local magnetic declination (east positive, west negative). You can also use a calibrated compass set to true north and the fixed Qiblah bearing above. A turquoise magnetic estimate is not a verified true-north alignment.</p><label for="mag-declination">Magnetic declination (optional, degrees)</label><input id="mag-declination" type="number" step=".1" min="-180" max="180" value="'+esc(cfg.magneticDeclination??'')+'"><button id="save-declination">Save correction</button>'+(typeof navigator.vibrate==='function'?'<label class="toggle">Vibrate on confirmed alignment <input type="checkbox" id="q-vibrate" '+(cfg.qiblahVibration?'checked':'')+'></label>':'<p>Vibration is not available in this browser.</p>')+'</details>';
+ main.innerHTML='<h1 class="page-title">Qiblah</h1><div class="q-status"><div><span>Location</span><strong id="q-location-status" role="status" aria-live="polite">'+esc(locationStatus||(l?(cfg.travel?'Travel location saved':'Home location saved'):'Not set'))+'</strong></div><div><span>Compass</span><strong id="q-sensor-status">Off</strong><small id="q-accuracy" hidden></small></div></div><svg class="compass q-compass" viewBox="0 0 320 320" role="img" aria-label="Qiblah compass"><defs><radialGradient id="face"><stop stop-color="#23354a"/><stop offset="1" stop-color="#10192c"/></radialGradient></defs><circle cx="160" cy="160" r="150" fill="url(#face)" stroke="#e1c28b" stroke-width="2"/><circle cx="160" cy="160" r="140" fill="none" stroke="#8f7951"/><g id="dial">'+ticks+'</g><path id="q-marker" d="M151 5H169L160 17Z" fill="#e1c28b"/><circle cx="160" cy="160" r="82" fill="none" stroke="#8f7951" stroke-dasharray="2 6"/><g id="arrow"><path id="q-needle" d="M160 50L182 167L160 151L138 167Z" fill="#e1c28b"/><path d="M160 151L160 50L138 167Z" fill="white" opacity=".13"/></g><circle cx="160" cy="160" r="22" fill="#10192c" stroke="#e1c28b"/><path d="M146 151L160 143L174 151L160 159Z M146 151L160 159V175L146 167Z M160 159L174 151V167L160 175Z" fill="#080e17" stroke="#e1c28b"/><path d="M146 156L160 164L174 156" fill="none" stroke="#e1c28b" stroke-width="2"/></svg><div class="q-bearing"><div id="q-bearing-value">'+(b===null?'—':b.toFixed(1)+'° '+compassDirs[Math.round(b/45)%8])+'</div><span>Qiblah · from true north</span></div><div class="q-heading" id="q-heading">Current heading: —</div><div class="q-guidance" id="compass-status" role="status" aria-live="polite"></div><p class="center muted q-detail" id="q-detail"></p><div class="q-modes"><button id="enable-compass">Enable live compass</button><button id="fixed-compass">Manual direction</button></div><button class="full subtle" id="qiblah-location">Use current location</button><p id="q-location-feedback" class="q-location-feedback" role="status" aria-live="polite" hidden></p><details class="panel q-help"><summary>Compass accuracy & help</summary><p>Point the top of your phone toward the arrow, screen facing up. A slight tilt is fine. Move away from magnets and metal. If accuracy stays low, remove magnetic cases or accessories and slowly move the phone in a figure eight; verify against a true-north compass. The app cannot improve the hardware reading itself.</p><p>iPhone may report magnetic north. For true-north confirmation, enter your local magnetic declination (east positive, west negative). You can also use a calibrated compass set to true north and the Manual direction reference above. A turquoise magnetic estimate is not a verified true-north alignment.</p><label for="mag-declination">Magnetic declination (optional, degrees)</label><input id="mag-declination" type="number" step=".1" min="-180" max="180" value="'+esc(cfg.magneticDeclination??'')+'"><button id="save-declination">Save correction</button>'+(typeof navigator.vibrate==='function'?'<label class="toggle">Vibrate on confirmed alignment <input type="checkbox" id="q-vibrate" '+(cfg.qiblahVibration?'checked':'')+'></label>':'<p>Vibration is not available in this browser.</p>')+'</details>';
  $('#enable-compass').onclick=enableCompass;
  $('#fixed-compass').onclick=()=>{stopCompass();updateCompass()};
- $('#qiblah-location').onclick=()=>{
-  if(!navigator.geolocation){locationStatus='Location unavailable';renderQiblah();return}
-  locationStatus='Finding location…';$('#q-location-status').textContent=locationStatus;
-  navigator.geolocation.getCurrentPosition(p=>{if(cfg.travel){cfg.travelLat=p.coords.latitude;cfg.travelLon=p.coords.longitude}else{cfg.lat=p.coords.latitude;cfg.lon=p.coords.longitude;cfg.timezone=deviceTZ()}persist();locationStatus='Current location saved';if(tab==='qiblah')renderQiblah()},e=>{locationStatus=e.code===1?'Location permission denied':e.code===3?'Location request timed out':'Location unavailable';if(tab==='qiblah'){renderQiblah();toast(locationStatus+'. Enter coordinates in Settings.')}},{enableHighAccuracy:false,timeout:15000,maximumAge:300000});
- };
+ $('#qiblah-location').onclick=requestQLocation;
+ refreshQLocation();
  $('#save-declination').onclick=()=>{const v=$('#mag-declination').value;const n=Number(v);if(v!==''&&(!Number.isFinite(n)||Math.abs(n)>180)){toast('Enter a valid declination');return}cfg.magneticDeclination=v===''?null:n;persist();heading=null;rawHeading=null;nearSince=null;clearTimeout(nearTimer);wasAligned=false;updateCompass();toast('Compass correction saved')};
  const vibration=$('#q-vibrate');if(vibration)vibration.onchange=()=>{cfg.qiblahVibration=vibration.checked;persist()};
  updateCompass();
@@ -222,6 +266,8 @@ function renderQiblah(){
 function updateCompass(){
  if(tab!=='qiblah'||!$('#arrow'))return;
  const l=loc(),b=l?C.bearing(l.lat,l.lon):null,live=compassListening&&heading!==null;
+ const bearingValue=$('#q-bearing-value'),bearingText=b===null?'—':b.toFixed(1)+'° '+compassDirs[Math.round(b/45)%8];
+ if(bearingValue&&bearingValue.textContent!==bearingText)bearingValue.textContent=bearingText;
  const corrected=!headingMagnetic||cfg.magneticDeclination!==null;
  const delta=live&&b!==null?signedAngle(b-heading):null;
  const distance=delta===null?null:Math.abs(delta);
@@ -237,18 +283,18 @@ function updateCompass(){
  $('#arrow').setAttribute('transform','rotate('+(highlight?0:delta??b??0)+' 160 160)');
  $('#arrow').setAttribute('opacity',b===null?'.25':headingTilt?'.65':'1');
  $('#q-needle').setAttribute('fill',highlight?'#61dcd1':'#e1c28b');$('#q-marker').setAttribute('fill',highlight?'#61dcd1':'#e1c28b');
- $('#q-sensor-status').textContent=compassState;$('#q-sensor-status').classList.toggle('q-ready',live&&accuracyOK&&!headingTilt);
+ $('#q-sensor-status').textContent=compassState;const qa=$('#q-accuracy');qa.textContent=live&&Number.isFinite(headingAccuracy)?'Sensor accuracy ±'+Math.round(headingAccuracy)+'°': '';qa.hidden=!qa.textContent;$('#q-sensor-status').classList.toggle('q-ready',live&&accuracyOK&&!headingTilt);
  const current=$('#q-heading');
- current.textContent=live?'Current heading: '+Math.round(heading)%360+'° '+compassDirs[Math.round(heading/45)%8]+' · '+(corrected?'true north':'magnetic north'):'Current heading: —';
+ current.textContent=live?'Current heading: '+Math.round(heading)%360+'° '+compassDirs[Math.round(heading/45)%8]+' · '+(corrected?'true north':'magnetic north'):compassListening?'Waiting for current heading…':'Phone sensors off · static reference';
  const status=$('#compass-status'),detail=$('#q-detail');status.classList.toggle('q-aligned',highlight);
  let guidance,help;
  const turn=distance===null?'':distance<=5?'Hold steady':'Turn '+(delta>0?'right':'left')+' '+Math.max(1,Math.round(distance))+'°';
  if(b===null){guidance='Set your location first';help='Use current location or enter coordinates in Settings.'}
- else if(!live){guidance='Fixed true-north bearing';help=compassListening?'Waiting for a usable heading. Hold the phone screen-up.':'Use a calibrated true-north compass. '+(compassState==='Off'?'Enable live compass for guidance.':'')}
+ else if(!live){guidance=compassListening?'Waiting for compass':'Manual direction';help=compassListening?'Hold your phone screen-up while waiting for a usable heading.':'Open your Compass app with true north enabled. Turn until it reads '+Math.round(b)%360+'° '+compassDirs[Math.round(b/45)%8]+'. This reference dial stays still.'}
  else if(headingTilt){guidance=turn||'Hold steady';help='Lower your phone slightly, screen facing up. Alignment is paused until level enough.'}
  else if(aligned){guidance='Facing Qiblah';help='Approximately aligned within 5° of the calculated bearing; sensor accuracy may vary.'}
  else if(estimate){guidance='Near Qiblah · estimate';help=(!accuracyOK?'Low sensor accuracy. Approximate direction only; check with a calibrated compass.':'Magnetic heading only. Add local correction in Compass accuracy & help to confirm true north.')+(!accuracyOK&&!corrected?' Magnetic north may differ from true north.':'')}
- else if(!accuracyOK){guidance=turn||'Compass needs calibration';help='Low sensor accuracy. Move away from metal or magnets; verify with fixed bearing.'}
+ else if(!accuracyOK){guidance=turn||'Compass needs calibration';help='Low sensor accuracy. Move away from metal or magnets; verify using Manual direction.'}
  else{guidance=turn;help=(distance<=5?'Hold the phone steady for confirmation.':'Point the top of your phone toward the arrow and turn slowly.')+(corrected?'':' Magnetic estimate; true north may differ.')}
  if(status.textContent!==guidance)status.textContent=guidance;
  if(detail.textContent!==help)detail.textContent=help;
@@ -256,7 +302,7 @@ function updateCompass(){
  $('#fixed-compass').classList.toggle('primary',!compassListening);$('#fixed-compass').setAttribute('aria-pressed',String(!compassListening));
 }
 async function enableCompass(){
- if(!loc()){toast('Set your location before enabling the compass.');return}
+ if(!loc()){toast('Use current location or enter coordinates in Settings first.');return}
  stopCompass('Requesting permission…');const request=compassGeneration;updateCompass();
  try{
   if(typeof DeviceOrientationEvent==='undefined'){stopCompass('Sensor unavailable');updateCompass();return}
@@ -305,7 +351,7 @@ function onOrientation(e){
  compassState=headingTilt?'Lower phone slightly':accuracy!==null&&accuracy>15?'Low accuracy':mag?(cfg.magneticDeclination===null?'Live · magnetic':'Live · corrected'):'Live · absolute';
  updateCompass();
 }
-function go(t){parkAudio();if(tab==='qiblah'&&t!=='qiblah'){stopCompass();locationStatus=''}tab=t;main.parentElement.classList.toggle('qiblah-shell',t==='qiblah');document.querySelectorAll('nav button').forEach(b=>{b.classList.toggle('selected',b.dataset.tab===t);b.setAttribute('aria-current',b.dataset.tab===t?'page':'false')});if(t==='salah')renderSalah();if(t==='settings')renderSettings();if(t==='qiblah')renderQiblah();scrollTo(0,0);main.scrollTop=0}
+function go(t){parkAudio();if(tab==='qiblah'&&t!=='qiblah'){stopCompass();clearQLocationRequest()}tab=t;main.parentElement.classList.toggle('qiblah-shell',t==='qiblah');document.querySelectorAll('nav button').forEach(b=>{b.classList.toggle('selected',b.dataset.tab===t);b.setAttribute('aria-current',b.dataset.tab===t?'page':'false')});if(t==='salah')renderSalah();if(t==='settings')renderSettings();if(t==='qiblah')renderQiblah();scrollTo(0,0);main.scrollTop=0}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.tab));
 function db(){return new Promise((resolve,reject)=>{const req=indexedDB.open('ptj-private',1);req.onupgradeneeded=()=>req.result.createObjectStore('files');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
 async function dbPut(k,v){const d=await db();return new Promise((res,rej)=>{const t=d.transaction('files','readwrite');if(v===null)t.objectStore('files').delete(k);else t.objectStore('files').put(v,k);t.oncomplete=()=>{d.close();res()};t.onerror=t.onabort=()=>{d.close();rej(t.error||new Error('Storage transaction aborted'))}})}

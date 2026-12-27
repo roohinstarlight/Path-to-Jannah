@@ -1,3 +1,16 @@
+PATH TO JANNAH — Stage 1 Revision 12.3 (Midnight P2J)
+- Larger title, personal du'a and Ramadan typography only when Ramadan is visible.
+- Manual direction is a static true-north reference, not a motion-sensing mode.
+- Current location shows pending, success (timestamp, accuracy, bearing), and
+  explicit failure. A fresh fix updates the active home/travel coordinates.
+  A failed or abandoned request retains saved data. No external services.
+- The live compass retains the turquoise estimate and confirmation logic.
+  Sensor accuracy is displayed; physical compass calibration remains device-specific.
+- All existing files are included; replace extracted ZIP contents in the existing
+  Path-to-Jannah GitHub repository. Do not uninstall or clear application data.
+  Settings > Privacy & offline displays Revision 12.3.
+
+--- Previous release notes ---
 PATH TO JANNAH — Stage 1 Revision 12.2 (Midnight P2J)
 Not deployed. Responsive Salah and near-Qiblah estimate update.
 - Unused vertical space flows to the header and Ramadan card, not prayer
