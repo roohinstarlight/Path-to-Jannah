@@ -1,3 +1,38 @@
+PATH TO JANNAH — Stage 1 Revision 12 (Midnight P2J)
+Not deployed. This is the full update for the existing GitHub Pages repository.
+
+Changes:
+- Larger Parisienne title (20% on standard phone widths) and a larger, wrapping
+  du'a when the Ramadan card is not visible. Regular prayer rows no longer
+  stretch, and navigation retains iPhone safe-area padding.
+- Qiblah has selectable fixed true-north and live modes, location/sensor
+  statuses, smoothed heading, left/right degrees, and approximate alignment
+  within 5 degrees with a usable heading. iOS reports magnetic north; an
+  optional local declination correction is required for true-north alignment
+  confirmation on magnetic readings. Without correction use fixed bearing
+  or interpret the live estimate cautiously. Low accuracy and tilt are flagged.
+- Adhan, Fajr and reminder volume controls default to 100% to preserve behavior;
+  optional 1.5-second gain fade-in, general Play, Fajr test and reminder test.
+  iOS may restrict audio processing/volume. If audio is silent, enable
+  device-volume compatibility, then use the phone volume buttons. That mode
+  reloads the app, uses direct recording playback, and disables Adhan/Fajr
+  gain sliders and fade. Reminder chime gain remains adjustable.
+- No push backend. Locked-screen and background playback remain unreliable;
+  notification feasibility is planned for Revision 13.
+
+Update only when approved:
+1. Extract the ZIP; upload all files including assets to your existing repository.
+2. Commit and wait for GitHub Pages deployment. Do not reinstall or clear data.
+3. Open the existing app online and reopen if needed. Verify Settings > Privacy
+   & offline shows Revision 12.
+4. Test Qiblah permission and audio playback on your actual iPhone. Use
+   Settings > Adhan & prayer reminders > Enable sound for this session.
+
+Storage keys, IndexedDB, imported audio, timetable, daily checks, app identity,
+fonts, original Rooh and all icon/artwork files remain unchanged. Browser
+checks use sample data and a silent fixture; none of those are in this ZIP.
+
+--- Earlier revision notes (historical; superseded by Revision 12 above) ---
 PATH TO JANNAH — Stage 1 Revision 11.1 (Midnight P2J)
 Update of the approved Revision 11 P2J build. No public deployment performed.
 

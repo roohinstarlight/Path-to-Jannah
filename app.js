@@ -1,17 +1,17 @@
 'use strict';
 const C=PTJ, $=s=>document.querySelector(s), main=$('#main'), deviceTZ=()=>Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';
-const defaults={dua:'Ya Rab, make me among your most beloved.',message:'A beautiful moment awaits your Rooh.',closing:'One step closer to Jannah! ♡',yellow:30,red:15,hijri:0,showHijri:true,showRamadan:true,ramadanStart:'2027-02-08',ramadanDays:29,ramadanMessage:'Allahumma ballighna Ramadan. ♡',ishaEnd:'fajr',travel:false,lat:null,lon:null,label:'',timezone:deviceTZ(),travelLat:null,travelLon:null,asr:2,fajr:18,isha:18,adhan:true,yellowSound:false,redSound:false,prayers:Object.fromEntries(C.prayerNames.map(n=>[n,true]))};
+const defaults={dua:'Ya Rab, make me among your most beloved.',message:'A beautiful moment awaits your Rooh.',closing:'One step closer to Jannah! ♡',yellow:30,red:15,hijri:0,showHijri:true,showRamadan:true,ramadanStart:'2027-02-08',ramadanDays:29,ramadanMessage:'Allahumma ballighna Ramadan. ♡',ishaEnd:'fajr',travel:false,lat:null,lon:null,label:'',timezone:deviceTZ(),travelLat:null,travelLon:null,asr:2,fajr:18,isha:18,adhan:true,adhanVolume:100,fajrVolume:100,reminderVolume:100,fadeAudio:false,deviceVolumeOnly:false,magneticDeclination:null,yellowSound:false,redSound:false,prayers:Object.fromEntries(C.prayerNames.map(n=>[n,true]))};
 function read(k,f){try{return JSON.parse(localStorage.getItem('ptj:'+k))??f}catch{return f}}
 let cfg={...defaults,...read('settings',{})}, schedules=read('schedule',{}), checks=read('checks',{}), tab='salah', previewMode="yellow", previewCompleted=false, heading=null, motionMode='', audioURL='', audioName='', armed=false, lastTick=Date.now(), draft=null, fileURL='', toastTimer, soundCtx, savedEvents=read('events',{}), notificationStatus='';
 const audio=$('#adhan-player');
-let audioState='Checking for saved recording…', audioError=false, audioOp=0, audioAction=0, audioBusy=false, stopRequested=false;
+let mediaGain,mediaSource,playingProfile='general', audioState='Checking for saved recording…', audioError=false, audioOp=0, audioAction=0, audioBusy=false, stopRequested=false;
 function audioStatus(message,error=false){audioState=message;audioError=error;refreshAudioUI()}
 function refreshAudioUI(){
  const name=$('#audioStatus'),status=$('#playback-status'),arm=$('#armed-status');
  if(name)name.textContent=audioName||'No Adhan imported';
  if(status){status.textContent=audioState;status.classList.toggle('error',audioError)}
  if(arm)arm.textContent=armed?'Sound enabled for this session.':'Sound not enabled yet.';
- for(const id of ['play-audio','stop-audio','delete-audio']){const b=$('#'+id);if(b)b.disabled=!audioURL||audioBusy}
+ for(const id of ['play-audio','stop-audio','delete-audio','test-fajr']){const b=$('#'+id);if(b)b.disabled=!audioURL||audioBusy}
  const file=$('#audioFile');if(file)file.disabled=audioBusy;
 }
 function parkAudio(){const parking=$('#audio-parking');if(audio.parentNode!==parking)parking.appendChild(audio)}
@@ -19,24 +19,48 @@ function mediaError(){const e=audio.error;return ({1:'Playback was interrupted.'
 function playbackError(e){return e?.name==='NotAllowedError'?'Playback blocked by the browser. Tap Play again with the app open.':e?.name==='NotSupportedError'?'The browser could not decode this recording. Try importing a standard MP3.':e?.name==='AbortError'?'Playback was interrupted. Tap Play again.':mediaError()}
 function stopAudio(){audioAction++;stopRequested=true;audio.pause();try{audio.currentTime=0}catch{};audioStatus(audioURL?'Stopped. Tap Play to listen again.':'No recording available.')}
 function resumeChime(){try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return Promise.resolve(false);soundCtx??=new AC();return Promise.resolve(soundCtx.resume()).then(()=>soundCtx.state==='running',()=>false)}catch{return Promise.resolve(false)}}
-async function playAdhan({restart=false,enableOnly=false}={}){
+function volumeValue(value){return Math.max(0,Math.min(100,Number.isFinite(+value)?+value:100))/100}
+function audioLevel(profile=playingProfile){return volumeValue(profile==='fajr'?cfg.fajrVolume:cfg.adhanVolume)}
+function applyAdhanVolume(fade=false){
+ const target=cfg.deviceVolumeOnly?1:audioLevel();
+ if(mediaGain&&soundCtx){
+  const t=soundCtx.currentTime,g=mediaGain.gain;g.cancelScheduledValues(t);
+  g.setValueAtTime(fade&&target>0?0:target,t);
+  if(fade&&target>0)g.linearRampToValueAtTime(target,t+1.5);
+  audio.muted=false;try{audio.volume=1}catch{}
+ }else{try{audio.volume=target}catch{};audio.muted=target===0}
+}
+function prepareAdhanGain(){
+ if(cfg.deviceVolumeOnly)return Promise.resolve(false);
+ try{
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return Promise.resolve(false);
+  soundCtx??=new AC();
+  const pending=Promise.resolve(soundCtx.resume()).then(()=>soundCtx.state==='running',()=>false);
+  if(!mediaSource){const gain=soundCtx.createGain();mediaSource=soundCtx.createMediaElementSource(audio);mediaSource.connect(gain);gain.connect(soundCtx.destination);mediaGain=gain}
+  return pending;
+ }catch{return Promise.resolve(false)}
+}
+async function playAdhan({restart=false,enableOnly=false,profile='general'}={}){
  if(!audioURL){audioStatus('Import your Adhan recording first.',true);return false}
  const op=++audioAction;stopRequested=false;
  const wasPlaying=!audio.paused;
  if(restart||audio.ended){try{audio.currentTime=0}catch{}}
- audio.muted=false;try{audio.volume=1}catch{}
+ playingProfile=profile;
+ const gainReady=prepareAdhanGain();
+ applyAdhanVolume(!enableOnly&&cfg.fadeAudio&&(restart||!wasPlaying));
  audioStatus('Starting playback…');
  // Call play directly in the original click, before any asynchronous work.
  try{
-  const pending=audio.play();await pending;
+  const pending=audio.play();await pending;const ready=await gainReady;
   if(op!==audioAction)return false;
   armed=true;
   if(enableOnly&&!wasPlaying){stopRequested=true;audio.pause();try{audio.currentTime=0}catch{};audioStatus('Sound enabled. Tap Play to hear the recording.')}
-  else audioStatus('Playing your Adhan.');
+  else audioStatus(mediaGain&&!ready?'Playback started but audio processing may be suspended. If silent, enable device-volume compatibility and try again.':'Playing your Adhan.');
   return true;
  }catch(e){if(op===audioAction){audioStatus(playbackError(e),true);toast(audioState)}return false}
 }
 audio.addEventListener('loadedmetadata',()=>{if(audioURL&&audio.paused&&!stopRequested)audioStatus('Recording loaded'+(Number.isFinite(audio.duration)?' · '+Math.round(audio.duration)+' sec':'')+'. Ready to play.')});
+audio.addEventListener('play',()=>{if(!mediaSource){applyAdhanVolume(false)}});
 audio.addEventListener('playing',()=>{if(!audio.paused){armed=true;audioStatus('Playing your Adhan.')}});
 audio.addEventListener('pause',()=>{if(audioURL&&!stopRequested&&!audio.ended&&!audio.error)audioStatus('Paused. Tap Play to resume.')});
 audio.addEventListener('ended',()=>audioStatus('Playback finished.'));
@@ -94,16 +118,17 @@ const textArea=(name,label)=>'<label for="'+name+'">'+label+'</label><textarea i
 const toggle=(name,label)=>'<label class="toggle">'+label+'<input type="checkbox" id="'+name+'" '+(cfg[name]?'checked':'')+'></label>';
 function options(values,selected){return values.map(([v,l])=>'<option value="'+esc(v)+'" '+(String(v)===String(selected)?'selected':'')+'>'+esc(l)+'</option>').join('')}
 const select=(name,label,vals)=>'<label for="'+name+'">'+label+'</label><select id="'+name+'">'+options(vals,cfg[name])+'</select>';
+function volumeSlider(id,label){return '<div class="volume-row"><label for="'+id+'">'+label+'</label><output id="'+id+'-value" for="'+id+'">'+Math.round(volumeValue(cfg[id])*100)+'%</output></div><input class="volume-slider" type="range" id="'+id+'" min="0" max="100" step="5" value="'+Math.round(volumeValue(cfg[id])*100)+'">'}
 function renderSettings(){parkAudio();main.innerHTML='<h1 class="page-title">Settings</h1><div class="settings">'+
 settingPanel('Personal Prayers & Messages',textArea('dua','App title du’a')+textArea('message','Salah companion message')+textArea('closing','Closing message')+'<button id="save-messages" class="primary full">Save changes</button>')+
 settingPanel('Reminder timing',field('yellow','Yellow warning (minutes)','number',cfg.yellow,'min="2" max="180" step="1"')+field('red','Red warning (minutes)','number',cfg.red,'min="1" max="179" step="1"')+select('ishaEnd','Isha countdown ends',[['fajr','Next Fajr'],['midnight','Middle of night (Maghrib to Fajr)']])+'<p>Choose your Isha reminder deadline according to your practice. A countdown is a reminder, not a religious ruling.</p><button id="save-timing" class="primary full">Save timing</button>')+
 settingPanel('Companion preview','<p>Try a sample Asr reminder. This does not change your prayer records or play audio.</p><div class="preview-controls"><button id="preview-turquoise">Turquoise</button><button id="preview-yellow">Yellow</button><button id="preview-red">Red</button></div><div id="preview-sample" class="preview-sample"></div>')+
-settingPanel('Adhan & prayer reminders','<p>Audio is stored only on this device. Import your approved Version 4 MP3.</p><label for="audioFile">Import private Adhan</label><input type="file" id="audioFile" accept="audio/*,.mp3,.m4a,.wav"><p id="audioStatus" class="local-status">'+esc(audioName||'No Adhan imported')+'</p><div id="audio-mount"></div><p id="playback-status" class="local-status" role="status" aria-live="polite"></p><div class="audio-controls"><button id="play-audio">Play</button><button id="stop-audio">Stop</button><button id="delete-audio">Remove</button></div>'+toggle('adhan','Play Adhan at prayer start')+C.prayerNames.map(n=>'<label class="toggle">'+n+'<input type="checkbox" data-adhan="'+n+'" '+(cfg.prayers[n]?'checked':'')+'></label>').join('')+toggle('yellowSound','Gentle chime at yellow warning')+toggle('redSound','Gentle chime at red warning')+'<button class="primary full" id="arm-audio">Enable sound for this session</button><p id="armed-status">'+(armed?'Sound enabled for this session.':'Sound not enabled yet.')+'</p><p>Works while the app is open and active. iPhone may pause playback in the background or when locked. No locked-screen alerts are scheduled by this offline web app.</p>')+
+settingPanel('Adhan & prayer reminders','<p>Audio stays on this device. Import your own Adhan recording.</p><label for="audioFile">Import private Adhan</label><input type="file" id="audioFile" accept="audio/*,.mp3,.m4a,.wav"><p id="audioStatus" class="local-status">'+esc(audioName||'No Adhan imported')+'</p><div id="audio-mount"></div><p id="playback-status" class="local-status" role="status" aria-live="polite"></p><div class="audio-controls"><button id="play-audio">Play</button><button id="stop-audio">Stop</button><button id="delete-audio">Remove</button></div>'+ '<div class="volume-controls">'+volumeSlider('adhanVolume','Adhan volume')+volumeSlider('fajrVolume','Fajr volume')+volumeSlider('reminderVolume','Reminder volume')+toggle('fadeAudio','Gentle audio fade-in')+'<div class="audio-tests"><button id="test-fajr">Test Fajr</button><button id="test-reminder">Test reminder</button></div>'+toggle('deviceVolumeOnly','Use device volume only (compatibility)')+'<p>If the recording is silent or sliders do not respond on iPhone, enable compatibility mode and reopen the app. Use the iPhone volume buttons. Fade-in applies when audio gain is supported.</p></div>'+toggle('adhan','Play Adhan at prayer start')+C.prayerNames.map(n=>'<label class="toggle">'+n+'<input type="checkbox" data-adhan="'+n+'" '+(cfg.prayers[n]?'checked':'')+'></label>').join('')+toggle('yellowSound','Gentle chime at yellow warning')+toggle('redSound','Gentle chime at red warning')+'<button class="primary full" id="arm-audio">Enable sound for this session</button><p id="armed-status">'+(armed?'Sound enabled for this session.':'Sound not enabled yet.')+'</p><p>Works while the app is open and active. iPhone may pause playback in the background or when locked. No locked-screen alerts are scheduled by this offline web app.</p>')+
 settingPanel('Prayer timetable','<p>Set up prayer times here using your mosque timetable, or use Location & travel for calculated times.</p><p>'+Object.keys(schedules).length+' dates imported. Import a CSV, or open a photo/PDF and enter its prayer start times in the review grid. Iqamah and Ishraq are not used.</p><label for="csvFile">Import timetable CSV</label><input id="csvFile" type="file" accept=".csv,text/csv"><label for="month">Month to enter or edit</label><input id="month" type="month" value="'+C.dateKey(new Date(),tz()).slice(0,7)+'"><label for="timetableFile">Open timetable photo or PDF locally</label><input id="timetableFile" type="file" accept="image/*,application/pdf"><div id="filePreview"></div><button id="edit-month">Open review grid</button><div id="draft"></div><button id="clear-schedule" class="subtle">Remove imported schedules</button><p>Photo/PDF import is manual review; automatic OCR is not bundled. CSV import is automatic.</p>')+
 settingPanel('Location & travel',toggle('travel','Travel mode (use calculated times)')+'<p>Home: uses your imported timetable where available, otherwise calculated times. Travel ignores imported schedules. Coordinates are only stored locally.</p>'+field('label','Home location name','text')+field('lat','Home latitude','number',cfg.lat,'step="any" min="-90" max="90"')+field('lon','Home longitude','number',cfg.lon,'step="any" min="-180" max="180"')+field('timezone','Home time zone (IANA)','text')+'<button id="geo-home">Use current location for home</button>'+field('travelLat','Travel latitude','number',cfg.travelLat,'step="any" min="-90" max="90"')+field('travelLon','Travel longitude','number',cfg.travelLon,'step="any" min="-180" max="180"')+'<button id="geo-travel">Use current travel location</button>'+select('asr','Asr calculation',[['2','Hanafi'],['1','Standard']])+field('fajr','Fajr angle (degrees)','number',cfg.fajr,'min="10" max="25" step=".5"')+field('isha','Isha angle (degrees)','number',cfg.isha,'min="10" max="25" step=".5"')+'<button id="save-location" class="primary full">Save location & calculation</button><p>Calculated times are estimates; high-latitude times may be unavailable. Your mosque schedule takes precedence at home.</p>',!loc()&&!Object.keys(schedules).length)+
 settingPanel('Ramadan countdown',toggle('showRamadan','Show on Salah screen')+field('ramadanStart','First fasting day','date',currentRamadan()?.start||(C.validDateKey(cfg.ramadanStart)?cfg.ramadanStart:defaults.ramadanStart))+'<label for="ramadanDays">Length of Ramadan</label><select id="ramadanDays">'+options([[29,'29 days'],[30,'30 days']],currentRamadan()?.days||cfg.ramadanDays)+'</select>'+textArea('ramadanMessage','Countdown message')+'<p>Default: February 8, 2027, as announced by the Fiqh Council of North America. Adjust the first fasting day and month length according to your mosque. The card returns 90 days before Ramadan, changes through the month and Eid, then hides. Future dates are estimated using the device’s Islamic calendar until you save a date.</p><button id="save-ramadan" class="primary full">Save Ramadan settings</button><div id="ramadan-preview" class="ramadan-preview"></div>')+
 settingPanel('Islamic calendar',toggle('showHijri','Display Hijri date')+select('hijri','Hijri date adjustment',[[-2,'−2 days'],[-1,'−1 day'],[0,'Automatic'],[1,'+1 day'],[2,'+2 days']])+'<p>Uses the device’s Islamic calendar with sunset rollover when a schedule is available. Adjust for your local moon sighting.</p>')+
-settingPanel('Privacy & offline','<p>Path to Jannah · Stage 1, Revision 11.1 · Midnight Blue</p><p>No login, server, ads, trackers or remote storage. Your location, prayer checkmarks, timetable, messages and audio stay on this device. GitHub hosts the public app code and artwork only. The browser controls storage and permissions; clearing website data can delete your settings. Use iPhone’s passcode and keep Safari updated.</p><p id="offline-status">Checking offline cache…</p><button id="reset" class="subtle full">Delete all local app data</button>')+'</div>';
+settingPanel('Privacy & offline','<p>Path to Jannah · Stage 1, Revision 12 · Midnight Blue</p><p>No login, server, ads, trackers or remote storage. Your location, prayer checkmarks, timetable, messages and audio stay on this device. GitHub hosts the public app code and artwork only. The browser controls storage and permissions; clearing website data can delete your settings. Use iPhone’s passcode and keep Safari updated.</p><p id="offline-status">Checking offline cache…</p><button id="reset" class="subtle full">Delete all local app data</button>')+'</div>';
 $('#audio-mount').appendChild(audio);bindSettings();refreshAudioUI();
 }
 function renderCompanionPreview(){
@@ -139,7 +164,15 @@ $('#audioFile').onchange=async e=>{
  catch{audioStatus('Could not save the recording. Your previously saved audio was not replaced.',true)}
  finally{audioBusy=false;refreshAudioUI();e.target.value=''}
 };
-$('#play-audio').onclick=()=>playAdhan();
+for(const id of ['adhanVolume','fajrVolume','reminderVolume']){
+ const el=$('#'+id);el.disabled=cfg.deviceVolumeOnly&&id!=='reminderVolume';
+ el.oninput=()=>{cfg[id]=+el.value;$('#'+id+'-value').textContent=el.value+'%';if(id!=='reminderVolume'&&!audio.paused)applyAdhanVolume();persist()};
+}
+$('#fadeAudio').disabled=cfg.deviceVolumeOnly;$('#fadeAudio').onchange=e=>{cfg.fadeAudio=e.target.checked;persist()};
+$('#deviceVolumeOnly').onchange=e=>{cfg.deviceVolumeOnly=e.target.checked;persist();stopAudio();location.reload()};
+$('#play-audio').onclick=()=>playAdhan({profile:'general'});
+$('#test-fajr').onclick=()=>playAdhan({restart:true,profile:'fajr'});
+$('#test-reminder').onclick=async()=>{if(await resumeChime()){armed=true;refreshAudioUI();chime();toast(cfg.reminderVolume===0?'Reminder volume is muted.':'Testing reminder sound')}else toast('Sound could not be enabled on this device')};
 $('#stop-audio').onclick=stopAudio;
 $('#delete-audio').onclick=async()=>{if(!confirm('Remove the stored Adhan?'))return;++audioOp;audioBusy=true;refreshAudioUI();try{await dbPut('adhan',null);loadAudio(null,'');toast('Recording removed')}catch{audioStatus('Could not remove the saved recording.',true)}finally{audioBusy=false;refreshAudioUI()}};
 $('#arm-audio').onclick=async()=>{
@@ -163,13 +196,95 @@ const keys=Object.keys(draft).sort();$('#draft').innerHTML='<p>Review every row 
 $('#save-schedule').onclick=()=>{const out={};for(const input of main.querySelectorAll('[data-day]')){out[input.dataset.day]??={};out[input.dataset.day][input.dataset.time]=input.value?C.parseTime(input.value):null}for(const [k,row] of Object.entries(out)){if(C.names.every(n=>row[n]===null)){delete out[k];continue}if(!C.validRow(row)){toast('Check the start times on '+k);return}}if(!Object.keys(out).length){toast('Enter at least one complete date');return}Object.assign(schedules,out);save('schedule',schedules);draft=null;renderSettings();toast(Object.keys(out).length+' timetable dates saved')};
 }
 function geolocate(cb){if(!navigator.geolocation){toast('Location unavailable. Enter coordinates manually.');return}navigator.geolocation.getCurrentPosition(p=>cb(p.coords),e=>toast('Location not available: '+e.message),{enableHighAccuracy:false,timeout:15000,maximumAge:300000})}
-function renderQiblah(){const l=loc(),b=l?C.bearing(l.lat,l.lon):null;let ticks='';for(let a=0;a<360;a+=5)ticks+='<line x1="160" y1="22" x2="160" y2="'+(a%30===0?35:28)+'" transform="rotate('+a+' 160 160)" stroke="#e1c28b" stroke-opacity="'+(a%30===0?1:.45)+'"/>';const dirs=['N','NE','E','SE','S','SW','W','NW'];for(let i=0;i<8;i++){const a=i*Math.PI/4;ticks+='<text x="'+(160+105*Math.sin(a))+'" y="'+(165-105*Math.cos(a))+'" fill="#e1c28b" text-anchor="middle" font-size="'+(i%2?11:16)+'">'+dirs[i]+'</text>'}
-main.innerHTML='<h1 class="page-title">Qiblah</h1><p class="center muted">Find your direction to the Kaaba.</p><svg class="compass" viewBox="0 0 320 320" role="img" aria-label="Qiblah compass"><defs><radialGradient id="face"><stop stop-color="#23354a"/><stop offset="1" stop-color="#10192c"/></radialGradient></defs><circle cx="160" cy="160" r="150" fill="url(#face)" stroke="#e1c28b" stroke-width="2"/><circle cx="160" cy="160" r="140" fill="none" stroke="#8f7951"/><g id="dial">'+ticks+'</g><circle cx="160" cy="160" r="82" fill="none" stroke="#8f7951" stroke-dasharray="2 6"/><g id="arrow" transform="rotate('+(b??0)+' 160 160)" '+(b===null?'opacity=".25"':'')+'><path d="M160 54L179 164L160 146L141 164Z" fill="#61dcd1"/><path d="M160 266L179 164L160 183L141 164Z" fill="#8f7951"/></g><circle cx="160" cy="160" r="25" fill="#10192c" stroke="#e1c28b"/><path d="M142 151L160 142L178 151L160 160Z" fill="#4a4947" stroke="#e1c28b"/><path d="M142 151L160 160V179L142 170Z M160 160L178 151V170L160 179Z" fill="#080e17" stroke="#e1c28b"/><path d="M142 157L160 166L178 157" fill="none" stroke="#e1c28b" stroke-width="3"/></svg><div class="bearing">'+(b===null?'—':b.toFixed(1)+'° '+dirs[Math.round(b/45)%8])+'</div><p class="center" id="compass-status">'+(b===null?'Set your location first.':'Fixed bearing from true north')+'</p><button class="primary full" id="enable-compass">Enable live compass</button><button class="full subtle" id="qiblah-location" style="margin-top:9px">Use current location</button><div class="panel" style="margin-top:15px"><h2>Al-Masjid al-Haram, Makkah</h2><p>Hold your phone flat, away from metal and magnets. Rotate until the turquoise arrow points toward the top. If motion permission is unavailable, use the fixed true-north bearing with a calibrated compass. Magnetic headings may differ from true north.</p></div>';
-$('#enable-compass').onclick=async()=>{try{if(typeof DeviceOrientationEvent==='undefined'){toast('Live compass is unavailable on this device');return}if(typeof DeviceOrientationEvent.requestPermission==='function'&&await DeviceOrientationEvent.requestPermission()!=='granted'){toast('Motion permission denied; use the fixed bearing');return}window.removeEventListener('deviceorientation',onOrientation);window.removeEventListener('deviceorientationabsolute',onOrientation);window.addEventListener('deviceorientation',onOrientation);window.addEventListener('deviceorientationabsolute',onOrientation);$('#compass-status').textContent='Waiting for compass sensor…'}catch{toast('Compass unavailable; use fixed bearing')}};
-$('#qiblah-location').onclick=()=>geolocate(p=>{if(cfg.travel){cfg.travelLat=p.latitude;cfg.travelLon=p.longitude}else{cfg.lat=p.latitude;cfg.lon=p.longitude;cfg.timezone=deviceTZ()}persist();renderQiblah()});
+let compassListening=false,compassGeneration=0,compassTimer,compassState='Off',rawHeading=null,headingAccuracy=null,headingMagnetic=false,headingTilt=false,lastCompassAt=0,locationStatus='';
+const signedAngle=n=>((n%360+540)%360)-180;
+const compassDirs=['N','NE','E','SE','S','SW','W','NW'];
+function stopCompass(state='Off'){
+ compassGeneration++;compassListening=false;clearTimeout(compassTimer);window.removeEventListener('deviceorientation',onOrientation);window.removeEventListener('deviceorientationabsolute',onOrientation);
+ heading=null;rawHeading=null;headingAccuracy=null;headingMagnetic=false;headingTilt=false;compassState=state;
 }
-function onOrientation(e){if(tab!=='qiblah'||!loc())return;let h=null;if(Number.isFinite(e.webkitCompassHeading)&&e.webkitCompassHeading>=0){h=e.webkitCompassHeading;motionMode='Device compass (may be magnetic)'}else if(e.absolute&&Number.isFinite(e.alpha)){h=C.norm(360-e.alpha);motionMode='Absolute orientation'}if(h===null)return;heading=h;const l=loc(),b=C.bearing(l.lat,l.lon),delta=C.norm(b-h),distance=Math.min(delta,360-delta);$('#dial')?.setAttribute('transform','rotate('+(-h)+' 160 160)');$('#arrow')?.setAttribute('transform','rotate('+delta+' 160 160)');const st=$('#compass-status');if(st){st.textContent=distance<=5?'Approximately aligned · '+motionMode:'Turn '+(delta<180?'right':'left')+' '+Math.round(distance)+'° · '+motionMode;st.style.color=distance<=5?'#61dcd1':''}}
-function go(t){parkAudio();tab=t;document.querySelectorAll('nav button').forEach(b=>{b.classList.toggle('selected',b.dataset.tab===t);b.setAttribute('aria-current',b.dataset.tab===t?'page':'false')});if(t==='salah')renderSalah();if(t==='settings')renderSettings();if(t==='qiblah')renderQiblah();scrollTo(0,0)}
+function renderQiblah(){
+ const l=loc(),b=l?C.bearing(l.lat,l.lon):null;
+ let ticks='';for(let a=0;a<360;a+=5)ticks+='<line x1="160" y1="22" x2="160" y2="'+(a%30===0?36:28)+'" transform="rotate('+a+' 160 160)" stroke="#e1c28b" stroke-opacity="'+(a%30===0?1:.45)+'"/>';
+ for(let i=0;i<4;i++){const a=i*Math.PI/2;ticks+='<text x="'+(160+106*Math.sin(a))+'" y="'+(165-106*Math.cos(a))+'" fill="#e1c28b" text-anchor="middle" font-size="16">'+compassDirs[i*2]+'</text>'}
+ main.innerHTML='<h1 class="page-title">Qiblah</h1><div class="q-status"><div><span>Location</span><strong id="q-location-status">'+esc(locationStatus||(l?(cfg.travel?'Travel location saved':'Home location saved'):'Not set'))+'</strong></div><div><span>Compass</span><strong id="q-sensor-status">Off</strong></div></div><svg class="compass q-compass" viewBox="0 0 320 320" role="img" aria-label="Qiblah compass"><defs><radialGradient id="face"><stop stop-color="#23354a"/><stop offset="1" stop-color="#10192c"/></radialGradient></defs><circle cx="160" cy="160" r="150" fill="url(#face)" stroke="#e1c28b" stroke-width="2"/><circle cx="160" cy="160" r="140" fill="none" stroke="#8f7951"/><g id="dial">'+ticks+'</g><path id="q-marker" d="M151 5H169L160 17Z" fill="#e1c28b"/><circle cx="160" cy="160" r="82" fill="none" stroke="#8f7951" stroke-dasharray="2 6"/><g id="arrow"><path id="q-needle" d="M160 50L182 167L160 151L138 167Z" fill="#e1c28b"/><path d="M160 151L160 50L138 167Z" fill="white" opacity=".13"/></g><circle cx="160" cy="160" r="22" fill="#10192c" stroke="#e1c28b"/><path d="M146 151L160 143L174 151L160 159Z M146 151L160 159V175L146 167Z M160 159L174 151V167L160 175Z" fill="#080e17" stroke="#e1c28b"/><path d="M146 156L160 164L174 156" fill="none" stroke="#e1c28b" stroke-width="2"/></svg><div class="q-bearing">'+(b===null?'—':b.toFixed(1)+'° '+compassDirs[Math.round(b/45)%8])+' <span>from true north</span></div><div class="q-guidance" id="compass-status" role="status" aria-live="polite"></div><p class="center muted q-detail" id="q-detail"></p><div class="q-modes"><button id="enable-compass">Enable live compass</button><button id="fixed-compass">Fixed bearing</button></div><button class="full subtle" id="qiblah-location">Use current location</button><details class="panel q-help"><summary>Compass accuracy & help</summary><p>Hold your phone flat in portrait, away from magnets. Fixed bearing always uses true north. Safari may supply magnetic headings; enter a trusted local magnetic declination (east positive, west negative) to correct them. Without correction, magnetic guidance is approximate.</p><label for="mag-declination">Magnetic declination (optional, degrees)</label><input id="mag-declination" type="number" step=".1" min="-180" max="180" value="'+esc(cfg.magneticDeclination??'')+'"><button id="save-declination">Save correction</button><p>For verification use a calibrated true-north compass or a known mosque direction.</p></details>';
+ $('#enable-compass').onclick=enableCompass;
+ $('#fixed-compass').onclick=()=>{stopCompass();updateCompass()};
+ $('#qiblah-location').onclick=()=>{
+  if(!navigator.geolocation){locationStatus='Location unavailable';renderQiblah();return}
+  locationStatus='Finding location…';$('#q-location-status').textContent=locationStatus;
+  navigator.geolocation.getCurrentPosition(p=>{if(cfg.travel){cfg.travelLat=p.coords.latitude;cfg.travelLon=p.coords.longitude}else{cfg.lat=p.coords.latitude;cfg.lon=p.coords.longitude;cfg.timezone=deviceTZ()}persist();locationStatus='Current location saved';if(tab==='qiblah')renderQiblah()},e=>{locationStatus=e.code===1?'Location permission denied':e.code===3?'Location request timed out':'Location unavailable';if(tab==='qiblah'){renderQiblah();toast(locationStatus+'. Enter coordinates in Settings.')}},{enableHighAccuracy:false,timeout:15000,maximumAge:300000});
+ };
+ $('#save-declination').onclick=()=>{const v=$('#mag-declination').value;const n=Number(v);if(v!==''&&(!Number.isFinite(n)||Math.abs(n)>180)){toast('Enter a valid declination');return}cfg.magneticDeclination=v===''?null:n;persist();heading=null;rawHeading=null;updateCompass();toast('Compass correction saved')};
+ updateCompass();
+}
+function updateCompass(){
+ if(tab!=='qiblah'||!$('#arrow'))return;
+ const l=loc(),b=l?C.bearing(l.lat,l.lon):null,live=compassListening&&heading!==null&&!headingTilt,
+ corrected=!headingMagnetic||cfg.magneticDeclination!==null;
+ const delta=live&&b!==null?signedAngle(b-heading):null;
+ const distance=delta===null?null:Math.abs(delta);
+ const accuracyOK=headingAccuracy===null||(headingAccuracy>=0&&headingAccuracy<=15);
+ const aligned=distance!==null&&distance<=5&&Math.abs(signedAngle(b-rawHeading))<=5&&accuracyOK&&corrected;
+ $('#dial').setAttribute('transform','rotate('+(live?-heading:0)+' 160 160)');
+ $('#arrow').setAttribute('transform','rotate('+(delta??b??0)+' 160 160)');
+ $('#arrow').setAttribute('opacity',b===null?'.25':'1');
+ $('#q-needle').setAttribute('fill',aligned?'#61dcd1':'#e1c28b');$('#q-marker').setAttribute('fill',aligned?'#61dcd1':'#e1c28b');
+ $('#q-sensor-status').textContent=compassState;$('#q-sensor-status').classList.toggle('q-ready',live);
+ const status=$('#compass-status'),detail=$('#q-detail');
+ status.classList.toggle('q-aligned',aligned);
+ let guidance,help;
+ if(b===null){guidance='Set your location first';help='Use current location or enter coordinates in Settings.'}
+ else if(headingTilt&&compassListening){guidance='Hold your phone flat';help='Keep your phone in portrait and away from metal.'}
+ else if(!live){guidance='Fixed true-north bearing';help=compassListening?'Waiting for a usable heading. Keep your phone flat.':'Use a calibrated true-north compass. '+(compassState==='Off'?'Enable live compass for turn-by-turn guidance.':'')}
+ else if(!accuracyOK){guidance='Compass needs calibration';help='Move away from metal or magnets and recalibrate. Use fixed bearing if needed.'}
+ else if(aligned){guidance='You are approximately aligned';help='Within 5° of the calculated Qiblah bearing.'}
+ else if(distance<=5){guidance=corrected?'Hold steady':'Near bearing · magnetic estimate';help=corrected?'Wait for the heading to settle.':'Set local magnetic declination for true-north alignment.'}
+ else{guidance='Turn '+(delta>0?'right':'left')+' '+Math.max(1,Math.round(distance))+'°';help='Hold your phone flat and turn slowly.'+(corrected?'':' Magnetic estimate; true north may differ.')}
+ if(status.textContent!==guidance)status.textContent=guidance;
+ if(detail.textContent!==help)detail.textContent=help;
+ $('#enable-compass').textContent=compassListening?'Live compass':'Enable live compass';$('#enable-compass').classList.toggle('primary',compassListening);$('#enable-compass').setAttribute('aria-pressed',String(compassListening));
+ $('#fixed-compass').classList.toggle('primary',!compassListening);$('#fixed-compass').setAttribute('aria-pressed',String(!compassListening));
+}
+async function enableCompass(){
+ if(!loc()){toast('Set your location before enabling the compass.');return}
+ stopCompass('Requesting permission…');const request=compassGeneration;updateCompass();
+ try{
+  if(typeof DeviceOrientationEvent==='undefined'){stopCompass('Sensor unavailable');updateCompass();return}
+  if(typeof DeviceOrientationEvent.requestPermission==='function'){
+   const result=await DeviceOrientationEvent.requestPermission(true);
+   if(request!==compassGeneration||tab!=='qiblah')return;
+   if(result!=='granted'){stopCompass('Permission denied');updateCompass();return}
+  }
+  if(request!==compassGeneration||tab!=='qiblah')return;
+  compassListening=true;compassState='Waiting for sensor';lastCompassAt=Date.now();
+  window.addEventListener('deviceorientation',onOrientation);window.addEventListener('deviceorientationabsolute',onOrientation);
+  compassTimer=setTimeout(compassTimeout,6000);updateCompass();
+ }catch{if(request===compassGeneration){stopCompass('Permission or sensor error');updateCompass()}}
+}
+function compassTimeout(){
+ if(!compassListening)return;
+ if(Date.now()-lastCompassAt>=5500){stopCompass('No usable sensor signal');updateCompass();return}
+ compassTimer=setTimeout(compassTimeout,6000);
+}
+function onOrientation(e){
+ if(tab!=='qiblah'||!loc()||!compassListening)return;
+ let h=null,mag=false,accuracy=null;
+ if(Number.isFinite(e.webkitCompassHeading)&&e.webkitCompassHeading>=0){
+  mag=true;h=e.webkitCompassHeading;accuracy=Number.isFinite(e.webkitCompassAccuracy)?e.webkitCompassAccuracy:null;
+ }else if((e.absolute||e.type==='deviceorientationabsolute')&&Number.isFinite(e.alpha)){h=C.norm(360-e.alpha)}
+ if(h===null)return;
+ headingTilt=(Number.isFinite(e.beta)&&Math.abs(e.beta)>30)||(Number.isFinite(e.gamma)&&Math.abs(e.gamma)>30)||(screen.orientation&&screen.orientation.angle!==0);
+ lastCompassAt=Date.now();
+ if(headingTilt){heading=null;rawHeading=null;compassState='Hold phone flat';updateCompass();return}
+ if(mag&&cfg.magneticDeclination!==null)h+=Number(cfg.magneticDeclination)||0;
+ h=C.norm(h);rawHeading=h;
+ if(heading===null||headingMagnetic!==mag){heading=h}else{const step=signedAngle(h-heading);if(Math.abs(step)>.4)heading=C.norm(heading+step*(Math.abs(step)>40?.55:.28))}
+ headingAccuracy=accuracy;headingMagnetic=mag;
+ compassState=accuracy!==null&&(accuracy<0||accuracy>15)?'Low accuracy':mag?(cfg.magneticDeclination===null?'Live · magnetic':'Live · corrected'):'Live · absolute';
+ updateCompass();
+}
+function go(t){parkAudio();if(tab==='qiblah'&&t!=='qiblah'){stopCompass();locationStatus=''}tab=t;document.querySelectorAll('nav button').forEach(b=>{b.classList.toggle('selected',b.dataset.tab===t);b.setAttribute('aria-current',b.dataset.tab===t?'page':'false')});if(t==='salah')renderSalah();if(t==='settings')renderSettings();if(t==='qiblah')renderQiblah();scrollTo(0,0)}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.tab));
 function db(){return new Promise((resolve,reject)=>{const req=indexedDB.open('ptj-private',1);req.onupgradeneeded=()=>req.result.createObjectStore('files');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
 async function dbPut(k,v){const d=await db();return new Promise((res,rej)=>{const t=d.transaction('files','readwrite');if(v===null)t.objectStore('files').delete(k);else t.objectStore('files').put(v,k);t.oncomplete=()=>{d.close();res()};t.onerror=t.onabort=()=>{d.close();rej(t.error||new Error('Storage transaction aborted'))}})}
@@ -184,12 +299,12 @@ function loadAudio(blob,name){
  const type=({mp3:'audio/mpeg',m4a:'audio/mp4',mp4:'audio/mp4',wav:'audio/wav',aac:'audio/aac',ogg:'audio/ogg',opus:'audio/ogg',flac:'audio/flac',webm:'audio/webm'})[ext]||blob.type||'audio/mpeg';
  // Keep the original private bytes; repair missing/generic MIME metadata on every load.
  const source=blob.type===type?blob:new Blob([blob],{type});
- audioURL=URL.createObjectURL(source);audio.src=audioURL;audio.muted=false;try{audio.volume=1}catch{};audioStatus('Recording saved. Tap Play to test.');audio.load();
+ audioURL=URL.createObjectURL(source);audio.src=audioURL;playingProfile='general';applyAdhanVolume();audioStatus('Recording saved. Tap Play to test.');audio.load();
 }
 const restoreOp=audioOp;
 dbGet('adhan').then(v=>{if(restoreOp!==audioOp)return;if(v)loadAudio(v.blob,v.name);else audioStatus('No recording available. Import your MP3.')}).catch(()=>{if(restoreOp===audioOp)audioStatus('Could not read local audio storage. Try importing again.',true)});
-function chime(){if(!armed||!soundCtx||soundCtx.state!=='running')return;const o=soundCtx.createOscillator(),g=soundCtx.createGain(),t=soundCtx.currentTime;o.type='sine';o.frequency.value=660;g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.12,t+.05);g.gain.exponentialRampToValueAtTime(.001,t+.65);o.connect(g);g.connect(soundCtx.destination);o.start(t);o.stop(t+.7)}
+function chime(){if(!armed||!soundCtx||soundCtx.state!=='running')return;const level=volumeValue(cfg.reminderVolume);if(level===0)return;const o=soundCtx.createOscillator(),g=soundCtx.createGain(),t=soundCtx.currentTime;o.type='sine';o.frequency.value=660;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.12*level,t+.05);g.gain.linearRampToValueAtTime(0,t+.65);o.connect(g);g.connect(soundCtx.destination);o.start(t);o.stop(t+.7)}
 function fire(id,fn){if(savedEvents[id])return;savedEvents[id]=Date.now();for(const k of Object.keys(savedEvents))if(Date.now()-savedEvents[k]>172800000)delete savedEvents[k];save('events',savedEvents);fn()}
 function tick(){const now=Date.now(),key=C.dateKey(new Date(now),tz()),row=schedule(key),active=C.activeWindow(now,key,tz(),schedule,cfg.ishaEnd),displayActive=active;const signature=[key,displayActive?.key,displayActive?.name,displayActive?C.stateColor(displayActive.remaining,cfg.yellow,cfg.red):'',row?JSON.stringify(row):'',cfg.showHijri?hijriText(key,now,row):'',cfg.showRamadan&&row&&now>=C.at(key,row.Maghrib,tz())?'after-sunset':''].join('|');if(tab==='salah'){if(main.dataset.signature!==signature)renderSalah();else if(displayActive&&$('#remaining')){$('#remaining').textContent=C.duration(displayActive.remaining);$('#bar').style.width=Math.min(100,Math.max(0,displayActive.ratio*100))+'%'}}
-if(document.visibilityState==='visible'&&now-lastTick<120000){if(row&&cfg.adhan&&armed&&audioURL)for(const n of C.prayerNames){const at=C.at(key,row[n],tz());if(cfg.prayers[n]&&lastTick<at&&now>=at&&!complete(key,n))fire(key+n+'adhan',()=>playAdhan({restart:true}))}if(active&&!complete(active.key,active.name)){for(const k of ['yellow','red']){const at=active.end-cfg[k]*60000;if(cfg[k+'Sound']&&lastTick<at&&now>=at)fire(active.key+active.name+k,chime)}}}lastTick=now}
-go('salah');setInterval(tick,1000);document.addEventListener('visibilitychange',()=>{lastTick=Date.now();if(!document.hidden&&tab==='salah')renderSalah()});if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{});
+if(document.visibilityState==='visible'&&now-lastTick<120000){if(row&&cfg.adhan&&armed&&audioURL)for(const n of C.prayerNames){const at=C.at(key,row[n],tz());if(cfg.prayers[n]&&lastTick<at&&now>=at&&!complete(key,n))fire(key+n+'adhan',()=>playAdhan({restart:true,profile:n==='Fajr'?'fajr':'general'}))}if(active&&!complete(active.key,active.name)){for(const k of ['yellow','red']){const at=active.end-cfg[k]*60000;if(cfg[k+'Sound']&&lastTick<at&&now>=at)fire(active.key+active.name+k,chime)}}}lastTick=now}
+go('salah');setInterval(tick,1000);document.addEventListener('visibilitychange',()=>{lastTick=Date.now();if(document.hidden&&tab==='qiblah'){stopCompass();updateCompass()}if(!document.hidden&&tab==='salah')renderSalah()});if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{});

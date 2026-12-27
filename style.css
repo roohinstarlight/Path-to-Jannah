@@ -198,3 +198,51 @@ nav button:not(.selected) .nav-icon{color:#d4d0c4}
  main:has(> .prayers):not(:has(.companion))>.prayers{gap:10px}
  main:has(> .prayers):not(:has(.companion)) .prayer{min-height:49.35px}
 }
+
+/* Revision 12: keep prayer rows compact even when the seasonal card is absent. */
+@media(max-width:520px){
+ main:has(> .prayers)>.prayers{flex:0 0 auto}
+ main:has(> .prayers) .prayer{flex:0 0 auto;min-height:49px}
+ main:has(> .prayers):has(.companion) .prayer{min-height:47px}
+ main:has(> .prayers):not(:has(>.ramadan-card))>.hero{flex:0 0 auto;min-height:clamp(178px,25dvh,235px);padding-top:15px;margin-bottom:14px}
+ main:has(> .prayers):not(:has(>.ramadan-card))>.hero h1{font-size:clamp(36px,10.8vw,48px);margin-top:38px}
+ main:has(> .prayers):not(:has(>.ramadan-card))>.hero .dua{font-size:clamp(15px,4.2vw,18px);max-width:90%}
+ main:has(> .prayers):not(:has(>.ramadan-card))>.hero .dates{margin-top:7px}
+ main:has(> .prayers):not(:has(>.ramadan-card))>.hero .arch{height:85%}
+ main:has(> .prayers):not(:has(>.ramadan-card))>.prayers{gap:8px}
+ main:has(> .prayers):has(>.ramadan-card)>.hero,main:has(> .prayers):has(>.ramadan-card)>.ramadan-card{flex:0 0 auto}
+ main:has(> .prayers):has(>.ramadan-card):not(:has(.companion))>.prayers{gap:8px}
+ @media(max-height:820px){
+  main:has(> .prayers):not(:has(>.ramadan-card)):has(.companion)>.hero{min-height:178px}
+ }
+}
+.volume-controls{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 0;margin:12px 0}
+.volume-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.volume-row output{color:var(--gold);font-variant-numeric:tabular-nums}
+.volume-controls input[type=range]{width:100%;padding:0;margin:3px 0 10px;min-height:32px;accent-color:var(--gold);background:transparent}
+.audio-tests{display:flex;gap:8px;margin:10px 0}.audio-tests button{flex:1;min-height:44px}
+.q-status{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 6px}
+.q-status>div{background:#152437;border:1px solid var(--line);border-radius:12px;padding:10px;min-width:0}
+.q-status span{display:block;font-size:11px;color:var(--muted);margin-bottom:4px}
+.q-status strong{display:block;font-size:12px;color:var(--cream);overflow-wrap:anywhere}
+.q-status .q-ready{color:var(--turquoise)}
+.q-compass{width:min(100%,305px);margin:7px auto 0}
+.q-bearing{text-align:center;color:var(--gold);font:italic 400 26px Lora,Georgia,serif;margin:0 0 6px}
+.q-bearing span{display:block;font:12px system-ui;color:var(--muted)}
+.q-guidance{text-align:center;color:var(--gold);font:400 20px/1.3 Lora,Georgia,serif;margin:10px 0 4px}
+.q-guidance.q-aligned{color:var(--turquoise)}
+.q-detail{font-size:12px;min-height:32px;margin:4px 0 12px}
+.q-modes{display:flex;gap:8px;margin:0 0 8px}.q-modes button{flex:1;min-height:44px;font-size:13px;padding:8px}
+.q-help{margin:12px 0}.q-help summary{cursor:pointer;color:var(--gold)}
+/* Keep the expanded du'a inside the arch; allow two readable lines. */
+@media(max-width:520px){
+ main:has(> .prayers):not(:has(>.ramadan-card))>.hero .dua{max-width:76%}
+ main:has(> .prayers):not(:has(>.ramadan-card)):not(:has(.companion))>.hero{min-height:clamp(190px,29.5dvh,275px)}
+ main:has(> .prayers):not(:has(>.ramadan-card)):not(:has(.companion))>.prayers{gap:clamp(8px,1.8dvh,16px)}
+ main:has(> .prayers):has(>.ramadan-card):not(:has(.companion))>.prayers{gap:10px}
+ main:has(> .prayers):has(>.ramadan-card):not(:has(.companion))>.hero{min-height:clamp(144px,18.5dvh,172px)}
+ main:has(> .prayers):has(>.ramadan-card):not(:has(.companion))>.ramadan-card{padding-block:9px 10px}
+ .q-compass{width:min(100%,285px)}
+ .q-status{margin-top:4px}
+ main:has(.q-compass)>.page-title{margin-block:12px}
+}
