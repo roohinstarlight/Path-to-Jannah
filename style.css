@@ -339,3 +339,54 @@ nav button:not(.selected) .nav-icon{color:#d4d0c4}
  main:has(>.prayers):has(>.ramadan-card):has(.companion)>.ramadan-card .ramadan-count strong{font-size:30px}
  main:has(>.prayers):has(>.ramadan-card):has(.companion)>.ramadan-card .ramadan-dua{font-size:13px}
 }
+
+/* Revision 13: scoped Du'as section only. Approved Salah and Qiblah layout
+   rules above are deliberately unchanged. */
+@font-face{font-family:NotoNaskh;src:url('./assets/NotoNaskhArabic-Regular.ttf') format('truetype');font-style:normal;font-weight:400;font-display:swap}
+.dua-page{padding:0 0 14px}
+.dua-page .page-title{margin:14px 0 5px;text-align:center}
+.dua-intro{margin:0 0 20px;text-align:center;font:italic 14px/1.5 Lora,Georgia,serif;color:var(--cream)}
+.dua-search-label{display:block;color:var(--gold);font-size:13px;margin:0 0 6px}
+.dua-page input[type=search]{width:100%;min-height:44px;padding:10px 12px;color:var(--cream);background:#152437;border:1px solid var(--line);border-radius:12px;font-size:16px}
+.dua-filters{display:flex;gap:8px;margin-top:10px}
+.dua-filters button{flex:1;min-height:44px;font-size:13px;padding:8px}
+.dua-filters button[aria-pressed=true]{color:#152437;background:linear-gradient(#f2dc9e,#d2aa58);border-color:#d5b677;font-weight:600}
+.dua-results-count{font-size:12px;color:var(--muted);margin:15px 2px 7px}
+.dua-list-item{display:flex;align-items:center;gap:3px;margin:0 0 8px;border:1px solid var(--line);background:linear-gradient(110deg,#152437,#0c1c2f);border-radius:14px;padding:2px 4px 2px 0}
+.dua-open{flex:1;min-width:0;text-align:left;background:none;border:0;padding:12px;min-height:62px}
+.dua-list-title{display:block;font:400 23px/1.06 'Cormorant Prayer',Georgia,serif;color:var(--cream);overflow-wrap:anywhere}
+.dua-ref{display:block;color:var(--gold);font-size:12px;margin-top:5px;line-height:1.3}
+.dua-fav{display:flex;align-items:center;justify-content:center;flex:none;gap:6px;width:44px;min-height:44px;border:0;padding:8px;background:transparent;color:var(--gold)}
+.dua-fav svg{width:22px;height:22px;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.dua-fav.is-favorite svg{fill:var(--gold)}
+.dua-fav-large{width:auto;min-width:90px;border:1px solid var(--line);border-radius:12px;font-size:13px}
+.dua-detail-top{display:flex;align-items:center;justify-content:space-between;gap:9px;margin:13px 0 4px}
+.dua-back{background:transparent;border:1px solid var(--line);color:var(--gold);min-height:44px;font-size:13px;padding:8px 12px}
+.dua-page .dua-detail-title{font-size:clamp(28px,8vw,39px);line-height:1.16;margin:14px 0 5px}
+.dua-detail-ref{margin:0 0 13px;text-align:center;font-size:13px;color:var(--gold)}
+.dua-reading{padding:15px 15px 0;background:linear-gradient(145deg,#19283b,#0e1c2e);border:1px solid #7b6b50;border-radius:15px}
+.dua-arabic{font:400 clamp(28px,8vw,36px)/1.95 NotoNaskh,serif;text-align:center;color:var(--cream);margin:0 0 13px;overflow-wrap:break-word}
+.dua-reading-section{border-top:1px solid var(--line);padding:10px 0 13px}
+.dua-reading-section h2{font:400 19px/1.15 Lora,Georgia,serif;color:var(--gold);margin:0 0 6px}
+.dua-reading-section p{font:400 15px/1.65 Lora,Georgia,serif;color:var(--cream);margin:0;overflow-wrap:anywhere}
+.dua-reading-section .dua-transliteration{font-style:italic;color:#dec9ac}
+.dua-words{background:#142337;border:1px solid var(--line);border-radius:15px;margin:14px 0 0;padding:0 12px}
+.dua-words summary{cursor:pointer;color:var(--gold);padding:13px 0;font:400 18px Lora,Georgia,serif}
+.dua-words summary span{float:right;font:12px system-ui;color:var(--muted);padding-top:4px}
+.dua-words ol{list-style:none;padding:0;margin:0}
+.dua-words li{display:grid;grid-template-columns:minmax(100px,42%) minmax(0,1fr);gap:12px;align-items:center;border-top:1px solid var(--line);padding:8px 0}
+.dua-word-ar{display:block;color:var(--cream);font:400 27px/1.45 NotoNaskh,serif;text-align:left}
+.dua-word-latin{display:block;color:var(--gold);font-size:12px;line-height:1.35;overflow-wrap:anywhere}
+.dua-word-gloss{font:400 14px/1.45 Lora,Georgia,serif;color:var(--cream);overflow-wrap:anywhere}
+.dua-study-note,.dua-empty{color:var(--muted);font-size:12px;line-height:1.55;padding:6px 4px}
+.dua-empty{padding:18px 12px;border:1px dashed var(--line);border-radius:12px;text-align:center}
+
+/* Revision 13.1: phrase groups in the du'a detail view only. */
+.dua-phrases{margin:18px 0 0}
+.dua-phrases>h2{font:400 21px/1.25 Lora,Georgia,serif;color:var(--gold);margin:0 0 11px}
+.dua-phrase{background:#142337;border:1px solid var(--line);border-radius:15px;margin:0 0 12px;padding:13px 12px 0}
+.dua-phrase-label{font:400 12px/1.3 system-ui,sans-serif;color:var(--gold);margin:0 0 6px}
+.dua-phrase-arabic{font:400 clamp(26px,7.4vw,33px)/1.85 NotoNaskh,serif;color:var(--cream);text-align:center;margin:0 0 7px;overflow-wrap:break-word}
+.dua-phrase-meaning{font:italic 400 14px/1.55 Lora,Georgia,serif;color:var(--cream);text-align:center;margin:0 0 12px;overflow-wrap:anywhere}
+.dua-phrase .dua-words{background:transparent;border:0;border-top:1px solid var(--line);border-radius:0;margin:0;padding:0}
+.dua-phrase .dua-words summary{min-height:44px;padding:12px 0}

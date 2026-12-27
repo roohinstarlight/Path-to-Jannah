@@ -1,3 +1,44 @@
+PATH TO JANNAH - Revision 13.1 (Midnight Blue)
+Only du’a detail reading format changes. All 20 existing entries retain
+their exact original Arabic, transliteration, full English learning meaning,
+IDs, references and 217 word glosses. Each entry now has semantic phrase
+groups with English learning meanings and separate collapsible word-by-word
+sections. The first phrase is expanded initially; other phrases are collapsed.
+Source verification: every existing Arabic sequence matched the referenced
+Quran.com verse after normalizing the site's unvowelled Arabic and common
+orthographic diacritics. Phrase divisions and meanings are original study
+aids, not recitation stop marks or scholarly tafsir. No reciter or audio added.
+Unchanged: Salah and Qiblah, prayer and travel logic, existing Adhan, artwork,
+fonts, navigation, search, favorites, privacy, offline access and private data.
+The service worker and asset query versions are updated to 13.1 to refresh the
+app without changing storage. Upload all extracted files to the existing repo
+root. Do not uninstall or clear site data. Not deployed.
+
+--- Previous release notes ---
+PATH TO JANNAH - Revision 13 (Midnight Blue)
+Rabbana Du'as: first offline collection of 20 selected Quranic supplications
+(217 word glosses), each with verse reference, Arabic in simplified orthography,
+simplified word transliteration, original learning meaning and word-by-word
+gloss. These are study aids; transliteration is not a tajwid/recitation guide.
+This is a selected starter collection, not yet the full traditional 40.
+Search by title, topics, verse, Arabic or transliteration; save private local
+favorites. No external services, additional permissions, audio or push.
+
+Source verification: Quran.com Rabbana collection and individual verse
+references (https://quran.com/duas/rabbana, https://quran.com/59/10,
+https://quran.com/66/8); supplementary verse reference list:
+https://alquraninstitute.net/duas/40-rabbana-duas.
+English paraphrases, study glosses and simplified transliterations are original
+learning aids; the classical Quran Arabic is public domain. The Noto Naskh
+Arabic font is bundled under the SIL Open Font License (assets license file).
+
+Approved 12.3 Salah and Qiblah designs and functions are unchanged. Navigation
+includes a fourth Du'as tab (same height / font / icon style). Existing
+settings, timetable, checkmarks, audio, artwork and icon are preserved.
+Upload extracted files and assets to existing GitHub Pages root. Do not
+uninstall or clear data. Settings > Privacy & offline displays Revision 13.
+
+--- Previous release notes ---
 PATH TO JANNAH — Stage 1 Revision 12.3 (Midnight P2J)
 - Larger title, personal du'a and Ramadan typography only when Ramadan is visible.
 - Manual direction is a static true-north reference, not a motion-sensing mode.

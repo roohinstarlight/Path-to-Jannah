@@ -128,7 +128,7 @@ settingPanel('Prayer timetable','<p>Set up prayer times here using your mosque t
 settingPanel('Location & travel',toggle('travel','Travel mode (use calculated times)')+'<p>Home: uses your imported timetable where available, otherwise calculated times. Travel ignores imported schedules. Coordinates are only stored locally.</p>'+field('label','Home location name','text')+field('lat','Home latitude','number',cfg.lat,'step="any" min="-90" max="90"')+field('lon','Home longitude','number',cfg.lon,'step="any" min="-180" max="180"')+field('timezone','Home time zone (IANA)','text')+'<button id="geo-home">Use current location for home</button>'+field('travelLat','Travel latitude','number',cfg.travelLat,'step="any" min="-90" max="90"')+field('travelLon','Travel longitude','number',cfg.travelLon,'step="any" min="-180" max="180"')+'<button id="geo-travel">Use current travel location</button>'+select('asr','Asr calculation',[['2','Hanafi'],['1','Standard']])+field('fajr','Fajr angle (degrees)','number',cfg.fajr,'min="10" max="25" step=".5"')+field('isha','Isha angle (degrees)','number',cfg.isha,'min="10" max="25" step=".5"')+'<button id="save-location" class="primary full">Save location & calculation</button><p>Calculated times are estimates; high-latitude times may be unavailable. Your mosque schedule takes precedence at home.</p>',!loc()&&!Object.keys(schedules).length)+
 settingPanel('Ramadan countdown',toggle('showRamadan','Show on Salah screen')+field('ramadanStart','First fasting day','date',currentRamadan()?.start||(C.validDateKey(cfg.ramadanStart)?cfg.ramadanStart:defaults.ramadanStart))+'<label for="ramadanDays">Length of Ramadan</label><select id="ramadanDays">'+options([[29,'29 days'],[30,'30 days']],currentRamadan()?.days||cfg.ramadanDays)+'</select>'+textArea('ramadanMessage','Countdown message')+'<p>Default: February 8, 2027, as announced by the Fiqh Council of North America. Adjust the first fasting day and month length according to your mosque. The card returns 90 days before Ramadan, changes through the month and Eid, then hides. Future dates are estimated using the device’s Islamic calendar until you save a date.</p><button id="save-ramadan" class="primary full">Save Ramadan settings</button><div id="ramadan-preview" class="ramadan-preview"></div>')+
 settingPanel('Islamic calendar',toggle('showHijri','Display Hijri date')+select('hijri','Hijri date adjustment',[[-2,'−2 days'],[-1,'−1 day'],[0,'Automatic'],[1,'+1 day'],[2,'+2 days']])+'<p>Uses the device’s Islamic calendar with sunset rollover when a schedule is available. Adjust for your local moon sighting.</p>')+
-settingPanel('Privacy & offline','<p>Path to Jannah · Stage 1, Revision 12.3 · Midnight Blue</p><p>No login, server, ads, trackers or remote storage. Your location, prayer checkmarks, timetable, messages and audio stay on this device. GitHub hosts the public app code and artwork only. The browser controls storage and permissions; clearing website data can delete your settings. Use iPhone’s passcode and keep Safari updated.</p><p id="offline-status">Checking offline cache…</p><button id="reset" class="subtle full">Delete all local app data</button>')+'</div>';
+settingPanel('Privacy & offline','<p>Path to Jannah · Stage 1, Revision 13.1 · Midnight Blue</p><p>No login, server, ads, trackers or remote storage. Your location, prayer checkmarks, timetable, messages, du’a favorites and audio stay on this device. GitHub hosts the public app code and artwork only. The browser controls storage and permissions; clearing website data can delete your settings. Use iPhone’s passcode and keep Safari updated.</p><p id="offline-status">Checking offline cache…</p><button id="reset" class="subtle full">Delete all local app data</button>')+'</div>';
 $('#audio-mount').appendChild(audio);bindSettings();refreshAudioUI();
 }
 function renderCompanionPreview(){
@@ -351,7 +351,71 @@ function onOrientation(e){
  compassState=headingTilt?'Lower phone slightly':accuracy!==null&&accuracy>15?'Low accuracy':mag?(cfg.magneticDeclination===null?'Live · magnetic':'Live · corrected'):'Live · absolute';
  updateCompass();
 }
-function go(t){parkAudio();if(tab==='qiblah'&&t!=='qiblah'){stopCompass();clearQLocationRequest()}tab=t;main.parentElement.classList.toggle('qiblah-shell',t==='qiblah');document.querySelectorAll('nav button').forEach(b=>{b.classList.toggle('selected',b.dataset.tab===t);b.setAttribute('aria-current',b.dataset.tab===t?'page':'false')});if(t==='salah')renderSalah();if(t==='settings')renderSettings();if(t==='qiblah')renderQiblah();scrollTo(0,0);main.scrollTop=0}
+// Revision 13: all Quranic learning content and favorites are local.
+let duaSelected=null,duaFilter='all',duaQuery='',duaListScroll=0;
+const savedDuas=read('dua-favorites',[]);
+let duaFavorites=new Set(Array.isArray(savedDuas)?savedDuas.filter(id=>PTJ_DUAS.some(d=>d.id===id)):[]);
+const duaHeart='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20.8 8.5c0 4.2-8.8 9.5-8.8 9.5S3.2 12.7 3.2 8.5A4.6 4.6 0 0 1 12 6.6a4.6 4.6 0 0 1 8.8 1.9Z"/></svg>';
+const duaNorm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed]/g,'').replace(/[أإآٱ]/g,'ا').toLowerCase().trim();
+function duaMatches(d){
+ if(duaFilter==='favorites'&&!duaFavorites.has(d.id))return false;
+ const q=duaNorm(duaQuery);
+ const hay=duaNorm([d.title,d.surah,d.ref,d.meaning,...d.words.flatMap(w=>[w.ar,w.latin,w.gloss])].join(' '));
+ return !q||q.split(/\s+/).every(token=>hay.includes(token));
+}
+function duaFavButton(d,large=false){
+ const on=duaFavorites.has(d.id);
+ return '<button class="dua-fav '+(on?'is-favorite':'')+(large?' dua-fav-large':'')+'" data-dua-fav="'+d.id+'" aria-pressed="'+on+'" aria-label="'+(on?'Remove from favorites: ':'Save to favorites: ')+esc(d.title)+'">'+duaHeart+(large?'<span>'+(on?'Saved':'Favorite')+'</span>':'')+'</button>';
+}
+function setDuaFavorite(id){
+ if(!PTJ_DUAS.some(d=>d.id===id))return;
+ const next=new Set(duaFavorites);if(next.has(id))next.delete(id);else next.add(id);
+ if(!save('dua-favorites',[...next]))return;
+ duaFavorites=next;
+ const d=PTJ_DUAS.find(d=>d.id===id);
+ if(duaSelected){const old=main.querySelector('[data-dua-fav]');old.outerHTML=duaFavButton(d,true);main.querySelector('[data-dua-fav]').focus()}
+ else{
+  updateDuaResults();
+  const button=main.querySelector('[data-dua-fav="'+id+'"]');
+  if(button)button.focus({preventScroll:true});else $('#dua-favorites-filter').focus({preventScroll:true});
+ }
+}
+function updateDuaResults(){
+ const matches=PTJ_DUAS.filter(duaMatches);
+ $('#dua-results-count').textContent=matches.length+' '+(matches.length===1?'du’a':'du’as');
+ $('#dua-all-filter').setAttribute('aria-pressed',String(duaFilter==='all'));
+ $('#dua-favorites-filter').setAttribute('aria-pressed',String(duaFilter==='favorites'));
+ $('#dua-favorites-filter').textContent='Favorites ('+duaFavorites.size+')';
+ $('#dua-results').innerHTML=matches.length?matches.map(d=>'<article class="dua-list-item"><button class="dua-open" data-dua-open="'+d.id+'"><span class="dua-list-title">'+esc(d.title)+'</span><span class="dua-ref">'+esc(d.surah)+' · '+esc(d.ref)+'</span></button>'+duaFavButton(d)+'</article>').join(''):'<p class="dua-empty">'+(duaFilter==='favorites'&&!duaQuery?'Tap the heart beside a du’a to save it here.':'No du’as match your search.')+'</p>';
+}
+function renderDuas(){
+ const d=PTJ_DUAS.find(d=>d.id===duaSelected);
+ if(d){
+ const arabic=d.words.map(w=>w.ar).join(' ');
+ const latin=d.words.map(w=>w.latin).join(' ');
+ let phraseStart=0;
+ const phrases=PTJ_DUA_PHRASES[d.id].map(([end,meaning],i)=>{
+  const words=d.words.slice(phraseStart,end);phraseStart=end;
+  const rows=words.map(w=>'<li><div><span class="dua-word-ar" lang="ar" dir="rtl">'+esc(w.ar)+'</span><span class="dua-word-latin">'+esc(w.latin)+'</span></div><span class="dua-word-gloss">'+esc(w.gloss)+'</span></li>').join('');
+  return '<article class="dua-phrase"><h3 class="dua-phrase-label">Phrase '+(i+1)+'</h3><p class="dua-phrase-arabic" lang="ar" dir="rtl">'+esc(words.map(w=>w.ar).join(' '))+'</p><p class="dua-phrase-meaning">'+esc(meaning)+'</p><details class="dua-words" '+(i===0?'open':'')+'><summary>Word by word <span>'+words.length+' '+(words.length===1?'word':'words')+'</span></summary><ol>'+rows+'</ol></details></article>';
+ }).join('');
+ main.innerHTML='<section class="dua-page"><div class="dua-detail-top"><button class="dua-back" id="dua-back">← Back to du’as</button>'+duaFavButton(d,true)+'</div><h1 class="page-title dua-detail-title">'+esc(d.title)+'</h1><p class="dua-detail-ref">'+esc(d.surah)+' · '+esc(d.ref)+'</p><article class="dua-reading"><p class="dua-arabic" lang="ar" dir="rtl">'+esc(arabic)+'</p><div class="dua-reading-section"><h2>Transliteration</h2><p class="dua-transliteration">'+esc(latin)+'</p></div><div class="dua-reading-section"><h2>Meaning</h2><p>'+esc(d.meaning)+'</p></div></article><section class="dua-phrases" aria-label="Understand every word"><h2>Understand every word</h2>'+phrases+'</section><p class="dua-study-note">English learning meanings and simplified transliteration are study aids, not a formal tafsir or tajwid guide. Each citation identifies the Quranic verse; “excerpt” means only its supplication is shown.</p></section>';
+ return;
+ }
+ main.innerHTML='<section class="dua-page"><h1 class="page-title">Rabbana Du’as</h1><p class="dua-intro">Quranic supplications for every day</p><label class="dua-search-label" for="dua-search">Find a du’a</label><input type="search" id="dua-search" placeholder="Search a topic, verse or word" value="'+esc(duaQuery)+'" autocomplete="off"><div class="dua-filters"><button id="dua-all-filter" aria-pressed="true">All du’as</button><button id="dua-favorites-filter" aria-pressed="false">Favorites</button></div><p class="dua-results-count" id="dua-results-count" aria-live="polite"></p><div id="dua-results"></div><p class="dua-study-note">A selected collection of '+PTJ_DUAS.length+' supplications. Saved favorites and all learning content are available offline.</p></section>';
+ $('#dua-search').addEventListener('input',e=>{duaQuery=e.target.value;updateDuaResults()});
+ $('#dua-all-filter').onclick=()=>{duaFilter='all';updateDuaResults()};
+ $('#dua-favorites-filter').onclick=()=>{duaFilter='favorites';updateDuaResults()};
+ updateDuaResults();
+}
+main.addEventListener('click',e=>{
+ if(tab!=='duas')return;
+ const f=e.target.closest('[data-dua-fav]'),open=e.target.closest('[data-dua-open]'),back=e.target.closest('#dua-back');
+ if(f){setDuaFavorite(f.dataset.duaFav);return}
+ if(open){duaListScroll=scrollY;duaSelected=open.dataset.duaOpen;renderDuas();scrollTo(0,0);return}
+ if(back){duaSelected=null;renderDuas();requestAnimationFrame(()=>scrollTo(0,duaListScroll))}
+});
+function go(t){parkAudio();if(tab==='qiblah'&&t!=='qiblah'){stopCompass();clearQLocationRequest()}tab=t;main.parentElement.classList.toggle('qiblah-shell',t==='qiblah');document.querySelectorAll('nav button').forEach(b=>{b.classList.toggle('selected',b.dataset.tab===t);b.setAttribute('aria-current',b.dataset.tab===t?'page':'false')});if(t==='salah')renderSalah();if(t==='settings')renderSettings();if(t==='qiblah')renderQiblah();if(t==='duas')renderDuas();scrollTo(0,0);main.scrollTop=0}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.tab));
 function db(){return new Promise((resolve,reject)=>{const req=indexedDB.open('ptj-private',1);req.onupgradeneeded=()=>req.result.createObjectStore('files');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
 async function dbPut(k,v){const d=await db();return new Promise((res,rej)=>{const t=d.transaction('files','readwrite');if(v===null)t.objectStore('files').delete(k);else t.objectStore('files').put(v,k);t.oncomplete=()=>{d.close();res()};t.onerror=t.onabort=()=>{d.close();rej(t.error||new Error('Storage transaction aborted'))}})}
