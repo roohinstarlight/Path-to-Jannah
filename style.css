@@ -259,3 +259,42 @@ nav button:not(.selected) .nav-icon{color:#d4d0c4}
  .qiblah-shell .q-compass{width:min(100%,clamp(205px,29dvh,265px))}
  .qiblah-shell .q-detail{margin-bottom:9px}
 }
+
+/* Revision 12.2 — distribute spare vertical room into the decorative areas,
+   never the prayer rows. On short displays / active Rooh views the existing
+   compact layout remains available and content can scroll without clipping. */
+@media(max-width:520px){
+ main:has(>.prayers):has(>.ramadan-card):not(:has(.companion))>.hero{
+  flex:.65 0 auto;max-height:245px
+ }
+ main:has(>.prayers):has(>.ramadan-card):not(:has(.companion))>.ramadan-card{
+  flex:.35 0 auto;max-height:148px
+ }
+ main:has(>.prayers):not(:has(>.ramadan-card)):not(:has(.companion))>.hero{
+  flex:1 0 auto;max-height:340px
+ }
+ @media(min-height:780px){
+  main:has(>.prayers):has(>.ramadan-card):not(:has(.companion))>.hero h1{
+   font-size:clamp(35px,10.15vw,46px)
+  }
+  main:has(>.prayers):has(>.ramadan-card):not(:has(.companion))>.hero .dua{
+   font-size:clamp(14px,3.9vw,17px);max-width:77%
+  }
+  main:has(>.prayers):has(>.ramadan-card):not(:has(.companion))>.ramadan-card .ramadan-top h2{
+   font-size:clamp(27px,7.5vw,32px)
+  }
+  main:has(>.prayers):has(>.ramadan-card):not(:has(.companion))>.ramadan-card .ramadan-count strong{font-size:29px}
+  main:has(>.prayers):has(>.ramadan-card):not(:has(.companion))>.ramadan-card .ramadan-dua{font-size:13px}
+  main:has(>.prayers):has(>.ramadan-card):not(:has(.companion))>.ramadan-card .ramadan-note{font-size:11px}
+  main:has(>.prayers):not(:has(>.ramadan-card)):not(:has(.companion))>.hero h1{
+   font-size:clamp(40px,11.4vw,51px)
+  }
+  main:has(>.prayers):not(:has(>.ramadan-card)):not(:has(.companion))>.hero .dua{
+   font-size:clamp(16px,4.35vw,19px)
+  }
+ }
+ /* Leave compact dimensions on active Rooh screens unless extra space
+    really exists; flex growth consumes only remaining room. */
+ main:has(>.prayers):has(.companion)>.hero{flex:1 0 auto;max-height:250px}
+ main:has(>.prayers):has(.companion)>.ramadan-card{flex:.45 0 auto;max-height:135px}
+}

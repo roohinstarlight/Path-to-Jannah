@@ -1,3 +1,22 @@
+PATH TO JANNAH — Stage 1 Revision 12.2 (Midnight P2J)
+Not deployed. Responsive Salah and near-Qiblah estimate update.
+- Unused vertical space flows to the header and Ramadan card, not prayer
+  tiles. Roomy views use larger title, du’a and Ramadan lettering. Compact
+  Rooh views retain their original layout; short screens may scroll.
+- A steady, usable reading within 5 degrees is turquoise even at low sensor
+  accuracy. Near Qiblah · estimate is NOT confirmed alignment. Confirmation
+  still requires true-north/corrected heading and acceptable accuracy;
+  steep tilt, invalid readings and significant movement prevent alignment.
+  Estimates never trigger alignment vibration.
+- Existing artwork, data keys, audio, fonts, manifest and P2J icon unchanged.
+  New cache version refreshes files, not private local information.
+- Upload the complete extracted package to the ROOT of
+  roohinstarlight/Path-to-Jannah (main), not Lean-and-Strong. Wait for a new
+  successful deployment. Settings > Privacy & offline says Revision 12.2.
+  Do not uninstall or clear website data. No external backend or push added.
+- Sensor tests are simulated; physical iPhone accuracy must be verified.
+
+--- Previous release notes ---
 PATH TO JANNAH — Stage 1 Revision 12.1 (Midnight P2J)
 Qiblah-only fix; no deployment performed.
 - iPhone WebKit heading is preferred over relative orientation, invalid readings

@@ -128,7 +128,7 @@ settingPanel('Prayer timetable','<p>Set up prayer times here using your mosque t
 settingPanel('Location & travel',toggle('travel','Travel mode (use calculated times)')+'<p>Home: uses your imported timetable where available, otherwise calculated times. Travel ignores imported schedules. Coordinates are only stored locally.</p>'+field('label','Home location name','text')+field('lat','Home latitude','number',cfg.lat,'step="any" min="-90" max="90"')+field('lon','Home longitude','number',cfg.lon,'step="any" min="-180" max="180"')+field('timezone','Home time zone (IANA)','text')+'<button id="geo-home">Use current location for home</button>'+field('travelLat','Travel latitude','number',cfg.travelLat,'step="any" min="-90" max="90"')+field('travelLon','Travel longitude','number',cfg.travelLon,'step="any" min="-180" max="180"')+'<button id="geo-travel">Use current travel location</button>'+select('asr','Asr calculation',[['2','Hanafi'],['1','Standard']])+field('fajr','Fajr angle (degrees)','number',cfg.fajr,'min="10" max="25" step=".5"')+field('isha','Isha angle (degrees)','number',cfg.isha,'min="10" max="25" step=".5"')+'<button id="save-location" class="primary full">Save location & calculation</button><p>Calculated times are estimates; high-latitude times may be unavailable. Your mosque schedule takes precedence at home.</p>',!loc()&&!Object.keys(schedules).length)+
 settingPanel('Ramadan countdown',toggle('showRamadan','Show on Salah screen')+field('ramadanStart','First fasting day','date',currentRamadan()?.start||(C.validDateKey(cfg.ramadanStart)?cfg.ramadanStart:defaults.ramadanStart))+'<label for="ramadanDays">Length of Ramadan</label><select id="ramadanDays">'+options([[29,'29 days'],[30,'30 days']],currentRamadan()?.days||cfg.ramadanDays)+'</select>'+textArea('ramadanMessage','Countdown message')+'<p>Default: February 8, 2027, as announced by the Fiqh Council of North America. Adjust the first fasting day and month length according to your mosque. The card returns 90 days before Ramadan, changes through the month and Eid, then hides. Future dates are estimated using the device’s Islamic calendar until you save a date.</p><button id="save-ramadan" class="primary full">Save Ramadan settings</button><div id="ramadan-preview" class="ramadan-preview"></div>')+
 settingPanel('Islamic calendar',toggle('showHijri','Display Hijri date')+select('hijri','Hijri date adjustment',[[-2,'−2 days'],[-1,'−1 day'],[0,'Automatic'],[1,'+1 day'],[2,'+2 days']])+'<p>Uses the device’s Islamic calendar with sunset rollover when a schedule is available. Adjust for your local moon sighting.</p>')+
-settingPanel('Privacy & offline','<p>Path to Jannah · Stage 1, Revision 12.1 · Midnight Blue</p><p>No login, server, ads, trackers or remote storage. Your location, prayer checkmarks, timetable, messages and audio stay on this device. GitHub hosts the public app code and artwork only. The browser controls storage and permissions; clearing website data can delete your settings. Use iPhone’s passcode and keep Safari updated.</p><p id="offline-status">Checking offline cache…</p><button id="reset" class="subtle full">Delete all local app data</button>')+'</div>';
+settingPanel('Privacy & offline','<p>Path to Jannah · Stage 1, Revision 12.2 · Midnight Blue</p><p>No login, server, ads, trackers or remote storage. Your location, prayer checkmarks, timetable, messages and audio stay on this device. GitHub hosts the public app code and artwork only. The browser controls storage and permissions; clearing website data can delete your settings. Use iPhone’s passcode and keep Safari updated.</p><p id="offline-status">Checking offline cache…</p><button id="reset" class="subtle full">Delete all local app data</button>')+'</div>';
 $('#audio-mount').appendChild(audio);bindSettings();refreshAudioUI();
 }
 function renderCompanionPreview(){
@@ -226,11 +226,11 @@ function updateCompass(){
  const delta=live&&b!==null?signedAngle(b-heading):null;
  const distance=delta===null?null:Math.abs(delta);
  const accuracyOK=headingAccuracy===null||(headingAccuracy>=0&&headingAccuracy<=15);
- const near=distance!==null&&distance<=5&&rawHeading!==null&&Math.abs(signedAngle(b-rawHeading))<=5&&accuracyOK&&!headingTilt;
+ const near=distance!==null&&distance<=5&&rawHeading!==null&&Math.abs(signedAngle(b-rawHeading))<=5&&!headingTilt;
  // Require a short steady dwell; never confirm against an invalid or stale reading.
  if(near){if(nearSince===null){nearSince=Date.now();clearTimeout(nearTimer);nearTimer=setTimeout(updateCompass,320)}}else{nearSince=null;clearTimeout(nearTimer)};
  const settled=near&&Date.now()-nearSince>=300;
- const aligned=settled&&corrected,estimate=settled&&!corrected,highlight=aligned||estimate;
+ const aligned=settled&&corrected&&accuracyOK,estimate=settled&&!aligned,highlight=aligned||estimate;
  if(aligned&&!wasAligned&&cfg.qiblahVibration&&typeof navigator.vibrate==='function'){try{navigator.vibrate(100)}catch{}}
  wasAligned=aligned;
  $('#dial').setAttribute('transform','rotate('+(live?-heading:0)+' 160 160)');
@@ -246,9 +246,9 @@ function updateCompass(){
  if(b===null){guidance='Set your location first';help='Use current location or enter coordinates in Settings.'}
  else if(!live){guidance='Fixed true-north bearing';help=compassListening?'Waiting for a usable heading. Hold the phone screen-up.':'Use a calibrated true-north compass. '+(compassState==='Off'?'Enable live compass for guidance.':'')}
  else if(headingTilt){guidance=turn||'Hold steady';help='Lower your phone slightly, screen facing up. Alignment is paused until level enough.'}
- else if(!accuracyOK){guidance=turn||'Compass needs calibration';help='Low sensor accuracy. Move away from metal or magnets; verify with fixed bearing.'}
  else if(aligned){guidance='Facing Qiblah';help='Approximately aligned within 5° of the calculated bearing; sensor accuracy may vary.'}
- else if(estimate){guidance='Near Qiblah · estimate';help='Magnetic heading only. Add local correction in Compass accuracy & help to confirm true north.'}
+ else if(estimate){guidance='Near Qiblah · estimate';help=(!accuracyOK?'Low sensor accuracy. Approximate direction only; check with a calibrated compass.':'Magnetic heading only. Add local correction in Compass accuracy & help to confirm true north.')+(!accuracyOK&&!corrected?' Magnetic north may differ from true north.':'')}
+ else if(!accuracyOK){guidance=turn||'Compass needs calibration';help='Low sensor accuracy. Move away from metal or magnets; verify with fixed bearing.'}
  else{guidance=turn;help=(distance<=5?'Hold the phone steady for confirmation.':'Point the top of your phone toward the arrow and turn slowly.')+(corrected?'':' Magnetic estimate; true north may differ.')}
  if(status.textContent!==guidance)status.textContent=guidance;
  if(detail.textContent!==help)detail.textContent=help;
