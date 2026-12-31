@@ -1,4 +1,4 @@
-PATH TO JANNAH - Revision 13.1 (Midnight Blue)
+PATH TO JANNAH - Revision 14.1 (Experimental Learning)
 Only du’a detail reading format changes. All 20 existing entries retain
 their exact original Arabic, transliteration, full English learning meaning,
 IDs, references and 217 word glosses. Each entry now has semantic phrase
@@ -273,3 +273,31 @@ No background scheduling on this static offline PWA. Adhan and optional warning 
 Offline shell is cached after a successful HTTPS visit; local data must be imported on this device. App has no history page or completion counter. Test location, motion, offline and audio on your actual device before relying on it.
 Source calculation reference: https://praytimes.org/docs/calculation
 GitHub deployment reference: https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site
+
+REVISION 14 — EXPERIMENTAL LEARNING
+==================================
+Learning is a fifth bottom navigation item; no other page redesign.
+Four original lessons: Our Lord, My Lord, Your Lord, Words of the Prophets.
+Includes practice, typed recall, Quranic recognition, stories and local
+due-date reviews. Answer-specific hints, optional answer reveal after two
+attempts; no points, streaks, account, third-party scripts or new API.
+Progress: ptj:learning:v1 (localStorage only). Existing keys unchanged.
+The existing Delete all local app data action also removes learning progress.
+Arabic reference: Quranic Arabic Corpus (grammar, not bundled data):
+https://corpus.quran.com/documentation/morphologicalfeatures.jsp
+https://corpus.quran.com/documentation/possessiveconstruction.jsp
+Verse checks: https://quran.com/3/8, /3/193, /2/127, /26/62, /20/12,
+/93/3, /20/25, /20/114. Standard Arabic orthography, original English
+learning glosses and simplified transliteration; not a formal tafsir or
+tajwid lesson. Word examples such as Kitabuna use context-dependent short
+vowels. The full 500-word independently verified curriculum is future work.
+These pilot lessons are not a substitute for qualified scholarly review.
+
+DEPLOYMENT: extract this ZIP; upload ALL root files plus assets folder to
+the Path-to-Jannah repository main branch (not Lean and Strong). Commit once.
+Wait for green Pages build. Reopen installed app; Settings should show 14.1.
+If stale, close/reopen after online refresh. Do not clear site data.
+
+REVISION 14.1 — APPROVED LEARNING COLORS
+Lessons 1 and 3: soft celestial blue. Lessons 2 and 4: soft rose.
+Champagne accents on both. Original lessons, data keys and other designs unchanged.
